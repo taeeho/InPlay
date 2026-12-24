@@ -12,7 +12,7 @@ import pandas as pd
 
 # KBO 10팀 코드 (modules/core KboTeam enum과 동일)
 KBO_TEAM_CODES: Final[frozenset[str]] = frozenset(
-    {"HH", "LG", "KIA", "SSG", "KT", "KIWOOM", "NC", "SAMSUNG", "LOTTE", "HAN"}
+    {"HH", "LG", "KIA", "SSG", "KT", "KIWOOM", "NC", "SAMSUNG", "LOTTE", "DOOSAN"}
 )
 
 REQUIRED_COLUMNS: Final[tuple[str, ...]] = (

@@ -1,6 +1,11 @@
+import re
+from pathlib import Path
+
 import pandas as pd
 
 from win_prob import data_schema
+
+REPO_ROOT = Path(__file__).resolve().parents[4]
 
 
 def test_validate_accepts_clean_data():
@@ -45,3 +50,10 @@ def test_label_home_win():
     assert labels.iloc[0] == 1
     assert labels.iloc[1] == 0
     assert pd.isna(labels.iloc[2])
+
+
+def test_team_codes_match_java_enum():
+    source = (REPO_ROOT / "modules/core/src/main/java/com/inplay/core/domain/team/KboTeam.java").read_text()
+    enum_body = re.search(r"enum KboTeam \{([^;]*);", source).group(1)
+    java_codes = {code.strip() for code in enum_body.split(",")}
+    assert data_schema.KBO_TEAM_CODES == java_codes
