@@ -15,6 +15,6 @@
 - **Claude 역할**: 시니어 백엔드+ML 페어 (Java 21 · Spring Boot 3.3 · MongoDB · ONNX Runtime Java 능숙)
 
 ## Claude 전용 참고
-- 전체 plan: `/Users/hataeho/.claude/plans/spring-java-wild-frost.md`
+- 전체 plan(초기 설계): `docs/PLAN.md`. 이후 바뀐 결정은 `docs/adr/`, 현재 상태는 `STATE.md`
 - 메모리: `/Users/hataeho/.claude/projects/-Users-hataeho/memory/project_inplay.md`
 - Codex 호출 시 프로젝트 루트에서 `codex exec` (AGENTS.md 자동 로드). 모듈 단위 작업은 `codex --cd modules/<module>`.
