@@ -9,8 +9,9 @@ spring:
       uri: ${MONGO_URI:mongodb://localhost:27017/inplay}
   security:
     user:
-      name: dev
-      password: dev   # local-only, prod는 API key filter로 대체
+      # 기본 계정은 루프백에만 여는 로컬 실행용. 밖으로 열 때는 두 값을 반드시 바꾼다.
+      name: ${INPLAY_DASHBOARD_USER:dev}
+      password: ${INPLAY_DASHBOARD_PASSWORD:dev}
 
 server:
   port: 8080
