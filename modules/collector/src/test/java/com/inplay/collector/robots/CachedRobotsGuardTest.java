@@ -80,4 +80,15 @@ class CachedRobotsGuardTest {
         guard.allowed(URI.create("http://kbo.example/private/x"), UA);
         f.server().verify();
     }
+
+    @Test
+    void queryStringIsMatched() {
+        Fixture f = newFixture();
+        f.server().expect(requestTo("http://kbo.example/robots.txt"))
+                .andRespond(withSuccess("User-agent: *\nDisallow: /*?from=\n", MediaType.TEXT_PLAIN));
+
+        var guard = new CachedRobotsGuard(f.client());
+        assertThat(guard.allowed(URI.create("http://kbo.example/schedule?from=2026-05-12"), UA)).isFalse();
+        assertThat(guard.allowed(URI.create("http://kbo.example/schedule"), UA)).isTrue();
+    }
 }

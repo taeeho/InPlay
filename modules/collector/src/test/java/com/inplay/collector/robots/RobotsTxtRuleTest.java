@@ -66,4 +66,49 @@ class RobotsTxtRuleTest {
     void allowAllStaticConstructor() {
         assertThat(RobotsTxtRule.allowAll().allowed("/", "x")).isTrue();
     }
+
+    @Test
+    void blankLineInsideGroupDoesNotEndIt() {
+        assertThat(allowed("User-agent: *\n\nDisallow: /private\n", "/private/a")).isFalse();
+    }
+
+    @Test
+    void wildcardAndEndAnchor() {
+        String body = "User-agent: *\nDisallow: /*.asmx\nDisallow: /end$\n";
+        assertThat(allowed(body, "/ws/Schedule.asmx/GetScheduleList")).isFalse();
+        assertThat(allowed(body, "/end")).isFalse();
+        assertThat(allowed(body, "/end/more")).isTrue();
+        assertThat(allowed(body, "/ws/Schedule.aspx")).isTrue();
+    }
+
+    @Test
+    void repeatedGroupsForSameUserAgentAreMerged() {
+        String wildcard = "User-agent: *\nDisallow: /a\n\nUser-agent: *\nDisallow: /b\n";
+        assertThat(allowed(wildcard, "/a")).isFalse();
+        assertThat(allowed(wildcard, "/b")).isFalse();
+
+        String specific = "User-agent: inplay\nDisallow: /a\n\nUser-agent: inplay\nDisallow: /b\n";
+        assertThat(allowed(specific, "/a")).isFalse();
+        assertThat(allowed(specific, "/b")).isFalse();
+    }
+
+    @Test
+    void longestRuleWinsAndAllowWinsTie() {
+        String body = "User-agent: *\nDisallow: /\nAllow: /Schedule/\nDisallow: /Schedule/private\n";
+        assertThat(allowed(body, "/Schedule/Schedule.aspx")).isTrue();
+        assertThat(allowed(body, "/Schedule/private/x")).isFalse();
+        assertThat(allowed(body, "/other")).isFalse();
+        assertThat(allowed("User-agent: *\nDisallow: /a\nAllow: /a\n", "/a")).isTrue();
+    }
+
+    @Test
+    void siteWideBlockAfterNoticeComment() {
+        // 2026-12-15 이후 KBO robots.txt 형태
+        String body = "# 자동 수집 금지 안내문\n\nUser-agent: *\nDisallow: /\n";
+        assertThat(allowed(body, "/Schedule/Schedule.aspx")).isFalse();
+    }
+
+    private static boolean allowed(String body, String path) {
+        return RobotsTxtRule.parse(body).allowed(path, "inplay/0.1");
+    }
 }

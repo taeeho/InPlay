@@ -38,6 +38,9 @@ public final class CachedRobotsGuard implements RobotsGuard {
         if (path == null || path.isEmpty()) {
             path = "/";
         }
+        if (url.getRawQuery() != null) {
+            path += "?" + url.getRawQuery();
+        }
         return rule.allowed(path, userAgent);
     }
 
