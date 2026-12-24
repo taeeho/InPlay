@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
 /** 실제 KBO {@code #tblScheduleList} DOM 구조(2026-06 확인) 기반 fixture. */
 class KboScheduleParserTest {
 
-    private static final int YEAR = 2026;
+    private static final LocalDate FROM = LocalDate.of(2026, 5, 27);
+    private static final LocalDate TO = LocalDate.of(2026, 6, 10);
     private final KboScheduleParser parser = new KboScheduleParser();
 
     @Test
@@ -28,7 +29,7 @@ class KboScheduleParserTest {
                   </tr>
                 </tbody></table>
                 """;
-        List<Game> games = parser.parse(html, YEAR);
+        List<Game> games = parser.parse(html, FROM, TO);
         assertThat(games).hasSize(1);
         Game g = games.get(0);
         assertThat(g.id().value()).isEqualTo("20260602HHOB0");
@@ -55,7 +56,7 @@ class KboScheduleParserTest {
                   </tr>
                 </tbody></table>
                 """;
-        List<Game> games = parser.parse(html, YEAR);
+        List<Game> games = parser.parse(html, FROM, TO);
         assertThat(games).hasSize(2);
         // 2번째 행은 td.day 없음 → 직전 날짜 carry
         assertThat(games.get(1).date()).isEqualTo(LocalDate.of(2026, 6, 2));
@@ -74,7 +75,7 @@ class KboScheduleParserTest {
                   </tr>
                 </tbody></table>
                 """;
-        List<Game> games = parser.parse(html, YEAR);
+        List<Game> games = parser.parse(html, FROM, TO);
         assertThat(games).hasSize(1);
         assertThat(games.get(0).status()).isEqualTo(GameStatus.FINAL);
         assertThat(games.get(0).score().home()).isEqualTo(3);
@@ -95,7 +96,7 @@ class KboScheduleParserTest {
                   </tr>
                 </tbody></table>
                 """;
-        List<Game> games = parser.parse(html, YEAR);
+        List<Game> games = parser.parse(html, FROM, TO);
         assertThat(games).hasSize(1);
         Game g = games.get(0);
         assertThat(g.status()).isEqualTo(GameStatus.SCHEDULED);
@@ -108,8 +109,8 @@ class KboScheduleParserTest {
 
     @Test
     void emptyOrNullHtmlReturnsEmpty() {
-        assertThat(parser.parse("", YEAR)).isEmpty();
-        assertThat(parser.parse(null, YEAR)).isEmpty();
+        assertThat(parser.parse("", FROM, TO)).isEmpty();
+        assertThat(parser.parse(null, FROM, TO)).isEmpty();
     }
 
     @Test
@@ -123,6 +124,41 @@ class KboScheduleParserTest {
                   </tr>
                 </tbody></table>
                 """;
-        assertThat(parser.parse(html, YEAR)).isEmpty();
+        assertThat(parser.parse(html, FROM, TO)).isEmpty();
+    }
+
+    @Test
+    void resolvesYearByWeekdayAndDropsGamesOutsideRange() {
+        // 비시즌(12월)에는 페이지가 다음 시즌 첫 달을 연다. 2027-03-20 은 토요일, 2026-03-20 은 금요일.
+        String html = """
+                <table id="tblScheduleList"><tbody>
+                  <tr>
+                    <td class="day">03.20(토)</td>
+                    <td class="play"><span>삼성</span><em><span>vs</span></em><span>NC</span></td>
+                  </tr>
+                </tbody></table>
+                """;
+
+        assertThat(parser.parse(html, LocalDate.of(2026, 12, 17), LocalDate.of(2026, 12, 31))).isEmpty();
+        assertThat(parser.parse(html, LocalDate.of(2027, 3, 15), LocalDate.of(2027, 3, 25)))
+                .extracting(Game::date).containsExactly(LocalDate.of(2027, 3, 20));
+    }
+
+    @Test
+    void unresolvableDateIsNotReplacedByPreviousDate() {
+        String html = """
+                <table id="tblScheduleList"><tbody>
+                  <tr>
+                    <td class="day">06.05(금)</td>
+                    <td class="play"><span>삼성</span><em><span>vs</span></em><span>NC</span></td>
+                  </tr>
+                  <tr>
+                    <td class="day">미정</td>
+                    <td class="play"><span>한화</span><em><span>vs</span></em><span>LG</span></td>
+                  </tr>
+                </tbody></table>
+                """;
+
+        assertThat(parser.parse(html, FROM, TO)).extracting(Game::homeTeam).containsExactly(KboTeam.NC);
     }
 }

@@ -26,7 +26,7 @@ class KboHttpScheduleSourceTest {
     private static final String FIXTURE_HTML = """
             <table id="tblScheduleList"><tbody>
               <tr>
-                <td class="day">05.12(월)</td>
+                <td class="day">05.12(화)</td>
                 <td class="play"><span>한화</span><em><span class="win">4</span><span>vs</span><span class="lose">3</span></em><span>LG</span></td>
                 <td class="relay"><a href="?gameId=20260512HHLG0">리뷰</a></td>
               </tr>

@@ -66,6 +66,6 @@ public final class KboHeadlessScheduleSource implements ScheduleSource {
                 DEFAULT_TIMEOUT,
                 SCHEDULE_TABLE_SELECTOR);
         String html = renderer.render(scheduleUrl, options);
-        return parser.parse(html, from.getYear());
+        return parser.parse(html, from, to);
     }
 }
