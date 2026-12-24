@@ -1,6 +1,6 @@
 """Sequence feature engineering for LSTM input.
 
-각 pitch row → 7 정규화 feature. (outing_id) 단위로 sliding window는 적용 X,
+각 pitch row → 7 정규화 feature. 범위를 벗어난 값은 [0,1] 로 자른다 (Java PitchSnapshot.fromRaw 와 동일). (outing_id) 단위로 sliding window는 적용 X,
 대신 전체 시퀀스를 [batch=1, seq_len, n_features] 로 padding 후 LSTM에 투입.
 
 train 시: 한 outing의 마지막 pitch 시점에서 다음 PA의 label(allowed_baserunner) 예측.
@@ -70,4 +70,4 @@ def _normalize(group: pd.DataFrame) -> np.ndarray:
             float(r["runners_on"]) / 3.0,
             (int(r["batter_lineup_pos"]) - 1) / 8.0,
         ])
-    return np.asarray(rows, dtype=np.float32)
+    return np.clip(np.asarray(rows, dtype=np.float32), 0.0, 1.0)

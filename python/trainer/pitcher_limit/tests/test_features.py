@@ -55,3 +55,14 @@ def test_long_sequence_truncated_to_recent_window():
     X, y, _ = features.build_sequences(long_df, max_len=50)
     assert X.shape == (1, 50, 7)
     assert y[0] == 1
+
+
+def test_values_outside_nominal_range_are_clipped():
+    # Java PitchSnapshotTest.fromRawClipsLikeTrainer 와 같은 입력
+    df = pd.DataFrame([{
+        "pitcher_id": "px", "outing_id": "oX", "pitch_seq": 105, "pitch_speed_kmh": 118,
+        "pitch_type_idx": 7, "inning": 11, "outs": 0, "runners_on": 3,
+        "batter_lineup_pos": 5, "allowed_baserunner": 0,
+    }])
+    X, _, _ = features.build_sequences(df, max_len=1)
+    assert X[0, 0].tolist() == [1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.5]

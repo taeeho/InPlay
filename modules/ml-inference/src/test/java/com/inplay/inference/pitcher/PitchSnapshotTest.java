@@ -35,4 +35,11 @@ class PitchSnapshotTest {
         var s = new PitchSnapshot(0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0);
         assertThat(s.toFloatArray()).hasSize(7);
     }
+
+    @Test
+    void fromRawClipsLikeTrainer() {
+        // trainer test_values_outside_nominal_range_are_clipped 와 같은 입력
+        var s = PitchSnapshot.fromRaw(105, 118, 7, 11, 0, 3, 5);
+        assertThat(s.toFloatArray()).containsExactly(1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.5f);
+    }
 }

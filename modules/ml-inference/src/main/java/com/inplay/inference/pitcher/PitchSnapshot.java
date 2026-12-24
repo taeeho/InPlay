@@ -26,6 +26,29 @@ public record PitchSnapshot(
         check("lineupPosNorm", lineupPosNorm);
     }
 
+    /** 원시값을 trainer {@code _normalize} 와 같은 식으로 정규화하고 [0,1] 로 자른다. */
+    public static PitchSnapshot fromRaw(
+            int pitchSeq,
+            double pitchSpeedKmh,
+            int pitchTypeIdx,
+            int inning,
+            int outs,
+            int runnersOn,
+            int batterLineupPos) {
+        return new PitchSnapshot(
+                clip(pitchSeq / 100.0),
+                clip((pitchSpeedKmh - 130.0) / 30.0),
+                clip(pitchTypeIdx / 7.0),
+                clip(inning / 9.0),
+                clip(outs / 3.0),
+                clip(runnersOn / 3.0),
+                clip((batterLineupPos - 1) / 8.0));
+    }
+
+    private static double clip(double v) {
+        return Math.clamp(v, 0.0, 1.0);
+    }
+
     public float[] toFloatArray() {
         return new float[]{
                 (float) pitchSeqNorm, (float) pitchSpeedNorm, (float) pitchTypeNorm,
