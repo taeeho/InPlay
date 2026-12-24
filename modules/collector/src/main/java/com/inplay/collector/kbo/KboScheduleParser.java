@@ -40,12 +40,13 @@ import org.slf4j.LoggerFactory;
  *
  * <p>한계: 페이지가 여는 한 달만 읽는다. 구간이 여러 달에 걸치면 다른 달 경기는 빠진다.
  *
- * <p>현재 FINAL/SCHEDULED만 처리. LIVE/POSTPONED/CANCELED는 라이브 관찰 후 확장 예정.
+ * <p>FINAL·SCHEDULED·CANCELED(마지막 칸 비고의 "취소")만 구분한다. LIVE·POSTPONED 표기는 확인하지 못했다.
  */
 public final class KboScheduleParser {
 
     private record TeamRef(String gameIdCode, KboTeam team) {}
 
+    /** score 가 null 이면 점수를 읽지 못한 행. 더블헤더 순번 계산에는 필요해 남겨 둔다. */
     private record ParsedRow(
             LocalDate date, TeamRef home, TeamRef away, GameStatus status, Score score, String kboGameId) {
 
@@ -70,6 +71,7 @@ public final class KboScheduleParser {
 
     private static final Pattern DAY = Pattern.compile("(\\d{1,2})\\.(\\d{1,2})\\(([월화수목금토일])\\)");
     private static final String WEEKDAYS = "월화수목금토일";
+    private static final Pattern SCORE = Pattern.compile("\\d{1,2}");
     private static final Pattern GAME_ID = Pattern.compile("gameId=([0-9A-Za-z]+)");
 
     /** @return {@code [from, to]} 안의 경기만. */
@@ -79,6 +81,7 @@ public final class KboScheduleParser {
         }
         Document doc = Jsoup.parse(html);
         List<ParsedRow> rows = new ArrayList<>();
+        List<String> unknownMatchups = new ArrayList<>();
         LocalDate carriedDate = null;
         for (Element row : doc.select("#tblScheduleList tbody tr")) {
             Element dayCell = row.selectFirst("td.day");
@@ -93,10 +96,23 @@ public final class KboScheduleParser {
                     || carriedDate.isBefore(from) || carriedDate.isAfter(to)) {
                 continue;
             }
-            ParsedRow parsed = parseRow(row, play, carriedDate);
-            if (parsed != null) {
-                rows.add(parsed);
+            List<String> teamNames = play.children().stream()
+                    .filter(e -> e.tagName().equals("span"))
+                    .map(e -> e.text().trim())
+                    .toList();
+            if (teamNames.size() < 2) {
+                continue;
             }
+            TeamRef away = TEAMS.get(teamNames.get(0));
+            TeamRef home = TEAMS.get(teamNames.get(1));
+            if (away == null || home == null) {
+                unknownMatchups.add(teamNames.get(0) + " vs " + teamNames.get(1));
+                continue;
+            }
+            rows.add(parseRow(row, play, carriedDate, away, home));
+        }
+        if (!unknownMatchups.isEmpty()) {
+            log.warn("모르는 팀명이라 버린 일정 {}건: {}", unknownMatchups.size(), unknownMatchups);
         }
         return toGames(rows);
     }
@@ -129,33 +145,27 @@ public final class KboScheduleParser {
             String gameId = row.kboGameId() != null
                     ? row.kboGameId()
                     : row.idPrefix() + (total.get(row.idPrefix()) > 1 ? nth : 0);
+            if (row.score() == null) {
+                log.warn("점수를 읽지 못해 버린 경기: {}", gameId);
+                continue;
+            }
             games.add(new Game(new GameId(gameId), row.date(),
                     row.home().team(), row.away().team(), row.status(), row.score()));
         }
         return List.copyOf(games);
     }
 
-    private ParsedRow parseRow(Element row, Element play, LocalDate date) {
-        List<Element> teamSpans = play.children().stream()
-                .filter(e -> e.tagName().equals("span"))
-                .toList();
-        if (teamSpans.size() < 2) {
-            return null;
-        }
-        TeamRef away = TEAMS.get(teamSpans.get(0).text().trim());
-        TeamRef home = TEAMS.get(teamSpans.get(1).text().trim());
-        if (away == null || home == null) {
-            return null;
-        }
-
+    private static ParsedRow parseRow(
+            Element row, Element play, LocalDate date, TeamRef away, TeamRef home) {
         List<Element> scoreSpans =
                 play.select("em > span.win, em > span.lose, em > span.same");
         GameStatus status;
         Score score;
-        if (scoreSpans.size() >= 2) {
-            int awayScore = parseScore(scoreSpans.get(0).text());
-            int homeScore = parseScore(scoreSpans.get(1).text());
-            score = new Score(homeScore, awayScore);
+        if (row.select("td").last().text().contains("취소")) {
+            score = Score.zero();
+            status = GameStatus.CANCELED;
+        } else if (scoreSpans.size() >= 2) {
+            score = parseScore(scoreSpans.get(0).text().trim(), scoreSpans.get(1).text().trim());
             status = GameStatus.FINAL;
         } else {
             score = Score.zero();
@@ -174,11 +184,10 @@ public final class KboScheduleParser {
         return m.find() ? m.group(1) : null;
     }
 
-    private static int parseScore(String text) {
-        try {
-            return Integer.parseInt(text.trim());
-        } catch (NumberFormatException ex) {
-            return 0;
+    private static Score parseScore(String away, String home) {
+        if (!SCORE.matcher(away).matches() || !SCORE.matcher(home).matches()) {
+            return null;
         }
+        return new Score(Integer.parseInt(home), Integer.parseInt(away));
     }
 }

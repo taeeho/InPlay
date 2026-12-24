@@ -8,6 +8,9 @@ import com.inplay.core.domain.team.KboTeam;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 /** 실제 KBO {@code #tblScheduleList} DOM 구조(2026-06 확인) 기반 fixture. */
 class KboScheduleParserTest {
@@ -114,7 +117,8 @@ class KboScheduleParserTest {
     }
 
     @Test
-    void skipsRowWithUnknownTeam() {
+    @ExtendWith(OutputCaptureExtension.class)
+    void skipsRowWithUnknownTeam(CapturedOutput output) {
         String html = """
                 <table id="tblScheduleList"><tbody>
                   <tr>
@@ -125,6 +129,7 @@ class KboScheduleParserTest {
                 </tbody></table>
                 """;
         assertThat(parser.parse(html, FROM, TO)).isEmpty();
+        assertThat(output).contains("1건").contains("한화 vs 알수없음");
     }
 
     @Test
@@ -194,5 +199,37 @@ class KboScheduleParserTest {
 
         assertThat(parser.parse(html, FROM, TO)).extracting(g -> g.id().value())
                 .containsExactly("20260605SSNC1", "20260605SSNC2");
+    }
+
+    @Test
+    void canceledGameIsMarkedCanceled() {
+        String html = """
+                <table id="tblScheduleList"><tbody>
+                  <tr>
+                    <td class="day">06.05(금)</td>
+                    <td class="play"><span>삼성</span><em><span>vs</span></em><span>NC</span></td>
+                    <td class="relay"></td>
+                    <td>창원</td><td>우천취소</td>
+                  </tr>
+                </tbody></table>
+                """;
+
+        assertThat(parser.parse(html, FROM, TO)).extracting(Game::status)
+                .containsExactly(GameStatus.CANCELED);
+    }
+
+    @Test
+    void rowWithUnreadableScoreIsSkipped() {
+        String html = """
+                <table id="tblScheduleList"><tbody>
+                  <tr>
+                    <td class="day" rowspan="2">06.05(금)</td>
+                    <td class="play"><span>삼성</span><em><span class="win">?</span><span>vs</span><span class="lose">1</span></em><span>NC</span></td>
+                  </tr>
+                  <tr><td class="play"><span>한화</span><em><span>vs</span></em><span>LG</span></td></tr>
+                </tbody></table>
+                """;
+
+        assertThat(parser.parse(html, FROM, TO)).extracting(Game::homeTeam).containsExactly(KboTeam.LG);
     }
 }
