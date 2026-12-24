@@ -46,11 +46,15 @@ def build_features(games: pd.DataFrame) -> pd.DataFrame:
         away = str(row["away_team"])
 
         if current_season != season:
-            team_g.clear(); team_w.clear()
-            team_home_g.clear(); team_home_w.clear()
-            team_away_g.clear(); team_away_w.clear()
+            team_g.clear()
+            team_w.clear()
+            team_home_g.clear()
+            team_home_w.clear()
+            team_away_g.clear()
+            team_away_w.clear()
             recent.clear()
-            h2h_g.clear(); h2h_home_w.clear()
+            h2h_g.clear()
+            h2h_home_w.clear()
             current_season = season
 
         feat = {
@@ -63,21 +67,28 @@ def build_features(games: pd.DataFrame) -> pd.DataFrame:
             "h2h_home_win_rate": _ratio(h2h_home_w[(home, away)], h2h_g[(home, away)]),
         }
 
-        hs = int(row["home_score"]); as_ = int(row["away_score"])
+        hs = int(row["home_score"])
+        as_ = int(row["away_score"])
         if hs == as_:
             label = np.nan
         elif hs > as_:
             label = 1
-            team_w[home] += 1; team_home_w[home] += 1
-            recent[home].append(1); recent[away].append(0)
+            team_w[home] += 1
+            team_home_w[home] += 1
+            recent[home].append(1)
+            recent[away].append(0)
             h2h_home_w[(home, away)] += 1
         else:
             label = 0
-            team_w[away] += 1; team_away_w[away] += 1
-            recent[away].append(1); recent[home].append(0)
+            team_w[away] += 1
+            team_away_w[away] += 1
+            recent[away].append(1)
+            recent[home].append(0)
 
-        team_g[home] += 1; team_g[away] += 1
-        team_home_g[home] += 1; team_away_g[away] += 1
+        team_g[home] += 1
+        team_g[away] += 1
+        team_home_g[home] += 1
+        team_away_g[away] += 1
         h2h_g[(home, away)] += 1
 
         rows.append({**feat, "label": label, "season": season, "date": row["date"]})

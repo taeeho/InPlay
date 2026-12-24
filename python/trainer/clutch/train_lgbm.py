@@ -8,7 +8,13 @@ from pathlib import Path
 
 import lightgbm as lgb
 import pandas as pd
-from sklearn.metrics import accuracy_score, log_loss, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import (
+    accuracy_score,
+    log_loss,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 
 from . import data_schema, features
 
