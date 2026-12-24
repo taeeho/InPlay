@@ -87,6 +87,16 @@ class GameRepositoryIT {
     }
 
     @Test
+    void findByDateBetweenSingleDay() {
+        repository.save(GameMapper.toDocument(game("a", LocalDate.of(2026, 5, 11))));
+        repository.save(GameMapper.toDocument(game("b", LocalDate.of(2026, 5, 12))));
+        repository.save(GameMapper.toDocument(game("c", LocalDate.of(2026, 5, 13))));
+
+        var day = LocalDate.of(2026, 5, 12);
+        assertThat(repository.findByDateBetween(day, day)).extracting(GameDocument::gameId).containsExactly("b");
+    }
+
+    @Test
     void ingestServiceUpsertReplacesByGameId() {
         var service = new GameIngestService(repository);
         service.upsert(new Game(
