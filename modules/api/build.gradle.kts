@@ -23,3 +23,8 @@ dependencies {
     testImplementation("org.testcontainers:junit-jupiter:1.20.2")
     testImplementation("org.testcontainers:mongodb:1.20.2")
 }
+
+// 기본 작업 디렉터리는 modules/api 라 inplay.ml.model-dir 의 상대 경로가 어긋난다.
+tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
+    workingDir = rootProject.projectDir
+}

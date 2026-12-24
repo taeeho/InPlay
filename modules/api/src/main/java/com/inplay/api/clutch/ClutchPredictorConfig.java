@@ -33,7 +33,7 @@ public class ClutchPredictorConfig {
             ClutchFeatureBuilder featureBuilder,
             ClutchProperties props,
             @Value("${inplay.ml.model-dir:modules/ml-inference/src/main/resources/models}") String modelDir) {
-        Path onnx = Path.of(modelDir, "v1", "clutch.onnx");
+        Path onnx = Path.of(modelDir, "v1", "clutch.onnx").toAbsolutePath();
         if (Files.exists(onnx)) {
             log.info("loading ONNX clutch model from {}", onnx);
             predictor = new ClutchPredictor(onnx);

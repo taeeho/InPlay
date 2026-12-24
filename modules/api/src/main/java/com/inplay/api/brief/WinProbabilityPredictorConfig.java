@@ -31,7 +31,7 @@ public class WinProbabilityPredictorConfig {
     public BriefGenerator briefGenerator(
             WinProbabilityFeatureBuilder featureBuilder,
             @Value("${inplay.ml.model-dir:modules/ml-inference/src/main/resources/models}") String modelDir) {
-        Path onnx = Path.of(modelDir, "v1", "winprob.onnx");
+        Path onnx = Path.of(modelDir, "v1", "winprob.onnx").toAbsolutePath();
         if (Files.exists(onnx)) {
             log.info("loading ONNX win-prob model from {}", onnx);
             predictor = new WinProbabilityPredictor(onnx);
