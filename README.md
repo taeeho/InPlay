@@ -28,10 +28,10 @@
 
 ## 실행
 
-Podman과 Make만 있으면 된다. 호스트에 Java나 Gradle을 설치하지 않는다.
+Podman, podman-compose, Make가 필요하다. 호스트에 Java나 Gradle을 설치하지 않는다.
 
 ```bash
-brew install podman && podman machine init && podman machine start   # 처음 한 번
+brew install podman podman-compose && podman machine init && podman machine start   # 처음 한 번
 make setup           # git hook 켜기 (clone 마다 한 번)
 cp .env.example .env # 선택: Discord webhook, Notion 키 등을 채운다
 make mongo-up        # MongoDB
