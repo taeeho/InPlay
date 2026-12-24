@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.MonthDay;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -31,7 +32,7 @@ import org.slf4j.LoggerFactory;
  *   <li>경기: {@code td.play} = {@code <span>원정</span><em>점수</em><span>홈</span>} (구장으로 검증: 오른쪽=홈)
  *   <li>점수: {@code em > span.win/.lose/.same} 숫자 2개 → FINAL, 점수 없이 vs만 → SCHEDULED
  *   <li>gameId: {@code td.relay a[href]} 의 gameId 파라미터(FINAL). 예정 경기는 href가 없어
- *       날짜+원정코드+홈코드+0 으로 합성.
+ *       날짜+원정코드+홈코드+순번으로 합성. 순번은 KBO 규칙대로 단일 경기 0, 더블헤더 1·2.
  * </ul>
  *
  * <p>외부 한글 팀명을 내부 코드 키로 번역하는 경계 계층(anti-corruption layer) — 한글 팀명 매핑은
@@ -44,6 +45,14 @@ import org.slf4j.LoggerFactory;
 public final class KboScheduleParser {
 
     private record TeamRef(String gameIdCode, KboTeam team) {}
+
+    private record ParsedRow(
+            LocalDate date, TeamRef home, TeamRef away, GameStatus status, Score score, String kboGameId) {
+
+        String idPrefix() {
+            return DateTimeFormatter.BASIC_ISO_DATE.format(date) + away.gameIdCode() + home.gameIdCode();
+        }
+    }
 
     private static final Map<String, TeamRef> TEAMS = Map.ofEntries(
             Map.entry("한화", new TeamRef("HH", KboTeam.HH)),
@@ -69,7 +78,7 @@ public final class KboScheduleParser {
             return List.of();
         }
         Document doc = Jsoup.parse(html);
-        List<Game> games = new ArrayList<>();
+        List<ParsedRow> rows = new ArrayList<>();
         LocalDate carriedDate = null;
         for (Element row : doc.select("#tblScheduleList tbody tr")) {
             Element dayCell = row.selectFirst("td.day");
@@ -84,12 +93,12 @@ public final class KboScheduleParser {
                     || carriedDate.isBefore(from) || carriedDate.isAfter(to)) {
                 continue;
             }
-            Game game = parseRow(row, play, carriedDate);
-            if (game != null) {
-                games.add(game);
+            ParsedRow parsed = parseRow(row, play, carriedDate);
+            if (parsed != null) {
+                rows.add(parsed);
             }
         }
-        return List.copyOf(games);
+        return toGames(rows);
     }
 
     private static LocalDate resolveDate(String text, int firstYear, int lastYear) {
@@ -107,7 +116,26 @@ public final class KboScheduleParser {
         return null;
     }
 
-    private Game parseRow(Element row, Element play, LocalDate date) {
+    /** 더블헤더는 같은 대진이 2행이라, 전체 행을 모은 뒤에야 합성 순번을 정할 수 있다. */
+    private static List<Game> toGames(List<ParsedRow> rows) {
+        Map<String, Integer> total = new HashMap<>();
+        for (ParsedRow row : rows) {
+            total.merge(row.idPrefix(), 1, Integer::sum);
+        }
+        Map<String, Integer> seen = new HashMap<>();
+        List<Game> games = new ArrayList<>();
+        for (ParsedRow row : rows) {
+            int nth = seen.merge(row.idPrefix(), 1, Integer::sum);
+            String gameId = row.kboGameId() != null
+                    ? row.kboGameId()
+                    : row.idPrefix() + (total.get(row.idPrefix()) > 1 ? nth : 0);
+            games.add(new Game(new GameId(gameId), row.date(),
+                    row.home().team(), row.away().team(), row.status(), row.score()));
+        }
+        return List.copyOf(games);
+    }
+
+    private ParsedRow parseRow(Element row, Element play, LocalDate date) {
         List<Element> teamSpans = play.children().stream()
                 .filter(e -> e.tagName().equals("span"))
                 .toList();
@@ -134,12 +162,7 @@ public final class KboScheduleParser {
             status = GameStatus.SCHEDULED;
         }
 
-        String gameId = extractGameId(row);
-        if (gameId == null) {
-            gameId = DateTimeFormatter.BASIC_ISO_DATE.format(date)
-                    + away.gameIdCode() + home.gameIdCode() + "0";
-        }
-        return new Game(new GameId(gameId), date, home.team(), away.team(), status, score);
+        return new ParsedRow(date, home, away, status, score, extractGameId(row));
     }
 
     private static String extractGameId(Element row) {

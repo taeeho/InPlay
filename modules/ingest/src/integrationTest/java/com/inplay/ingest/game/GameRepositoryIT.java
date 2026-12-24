@@ -2,6 +2,7 @@ package com.inplay.ingest.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.inplay.core.domain.game.Game;
 import com.inplay.core.domain.game.GameStatus;
@@ -9,6 +10,7 @@ import com.inplay.core.domain.game.Score;
 import com.inplay.core.domain.id.GameId;
 import com.inplay.core.domain.team.KboTeam;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -116,5 +118,39 @@ class GameRepositoryIT {
         assertThat(docs).hasSize(1);
         assertThat(docs.get(0).status()).isEqualTo("FINAL");
         assertThat(docs.get(0).score().home()).isEqualTo(4);
+    }
+
+    @Test
+    void replacedScheduleIsRemovedWhenDoubleheaderIsAnnounced() {
+        var service = new GameIngestService(repository);
+        var day = LocalDate.of(2026, 5, 12);
+        var otherDay = day.plusDays(1);
+        service.upsertAll(List.of(
+                scheduled("20260512LGHH0", day),
+                scheduled("20260513LGHH0", otherDay)));
+
+        service.upsertAll(List.of(scheduled("20260512LGHH1", day), scheduled("20260512LGHH2", day)));
+        service.upsertAll(List.of(game("20260512LGHH1", day), game("20260512LGHH2", day)));
+
+        assertThat(repository.findByDateBetween(day, day))
+                .extracting(GameDocument::gameId, GameDocument::status)
+                .containsExactlyInAnyOrder(
+                        tuple("20260512LGHH1", "FINAL"), tuple("20260512LGHH2", "FINAL"));
+        assertThat(repository.findByDateBetween(otherDay, otherDay)).hasSize(1);
+    }
+
+    @Test
+    void finalGameMissingFromBatchIsKept() {
+        var service = new GameIngestService(repository);
+        var day = LocalDate.of(2026, 5, 12);
+        service.upsertAll(List.of(game("20260512LGHH1", day)));
+
+        service.upsertAll(List.of(scheduled("20260512LGHH2", day)));
+
+        assertThat(repository.findByDateBetween(day, day)).hasSize(2);
+    }
+
+    private static Game scheduled(String id, LocalDate date) {
+        return new Game(new GameId(id), date, KboTeam.HH, KboTeam.LG, GameStatus.SCHEDULED, Score.zero());
     }
 }

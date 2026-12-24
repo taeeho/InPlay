@@ -161,4 +161,38 @@ class KboScheduleParserTest {
 
         assertThat(parser.parse(html, FROM, TO)).extracting(Game::homeTeam).containsExactly(KboTeam.NC);
     }
+
+    @Test
+    void doubleheaderGetsDistinctSynthesizedIds() {
+        String html = """
+                <table id="tblScheduleList"><tbody>
+                  <tr>
+                    <td class="day" rowspan="3">06.05(금)</td>
+                    <td class="play"><span>삼성</span><em><span>vs</span></em><span>NC</span></td>
+                  </tr>
+                  <tr><td class="play"><span>삼성</span><em><span>vs</span></em><span>NC</span></td></tr>
+                  <tr><td class="play"><span>한화</span><em><span>vs</span></em><span>LG</span></td></tr>
+                </tbody></table>
+                """;
+
+        assertThat(parser.parse(html, FROM, TO)).extracting(g -> g.id().value())
+                .containsExactly("20260605SSNC1", "20260605SSNC2", "20260605HHLG0");
+    }
+
+    @Test
+    void secondDoubleheaderGameKeepsNumberAfterFirstIsFinal() {
+        String html = """
+                <table id="tblScheduleList"><tbody>
+                  <tr>
+                    <td class="day" rowspan="2">06.05(금)</td>
+                    <td class="play"><span>삼성</span><em><span class="win">3</span><span>vs</span><span class="lose">1</span></em><span>NC</span></td>
+                    <td class="relay"><a href="?gameId=20260605SSNC1">리뷰</a></td>
+                  </tr>
+                  <tr><td class="play"><span>삼성</span><em><span>vs</span></em><span>NC</span></td></tr>
+                </tbody></table>
+                """;
+
+        assertThat(parser.parse(html, FROM, TO)).extracting(g -> g.id().value())
+                .containsExactly("20260605SSNC1", "20260605SSNC2");
+    }
 }
