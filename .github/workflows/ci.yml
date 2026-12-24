@@ -1,8 +1,8 @@
 name: CI
 
-# 빌드는 항상 podman + docker.io/gradle:8.10-jdk21 컨테이너 안에서.
-# host JDK 버전(GH runner의 Java)과 무관하게 컨테이너 안 JDK 21이 사용된다.
-# 로컬과 동일하게 `make compile` / `make test` 실행.
+# build·trainer job 은 로컬과 같은 make 타깃을 podman 컨테이너에서 돌린다.
+# integration job 만 runner 의 JDK 21 + Docker 를 직접 쓴다. host gradle 금지(AGENTS.md)는
+# 로컬 JDK 25 때문이고, runner 는 Testcontainers 가 쓸 Docker 가 이미 떠 있다.
 
 on:
   push:
@@ -51,3 +51,32 @@ jobs:
             modules/**/build/test-results/**
           if-no-files-found: ignore
           retention-days: 7
+
+  integration:
+    name: ingest integration (Testcontainers)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: integrationTest
+        run: ./gradlew :modules:ingest:integrationTest
+
+  trainer:
+    name: trainer lint + test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: make trainer-test
+        run: make trainer-test
