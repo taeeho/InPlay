@@ -1,7 +1,7 @@
 # inplay — convenience commands. All builds run inside podman so host JDK
 # version (Java 25 in dev) does not interfere with the pinned JDK 21.
 
-.PHONY: help dev build check test test-integration test-headless trainer-test clean shell tasks compile mongo-up mongo-down mongo-logs
+.PHONY: help setup dev build check test test-integration test-headless trainer-test clean shell tasks compile mongo-up mongo-down mongo-logs
 
 GRADLE_IMAGE := docker.io/gradle:8.10-jdk21
 # ADR-009 headless 라이브 테스트 전용 — Chromium 포함. Playwright Java 버전(1.49.0)과 태그 일치 필요.
@@ -23,6 +23,7 @@ ENV_FILE ?= .env
 
 help:
 	@echo "Available targets:"
+	@echo "  make setup        — enable the git hooks in .githooks (run once per clone)"
 	@echo "  make dev          — run the app on http://127.0.0.1:$(PORT) (needs make mongo-up; reads $(ENV_FILE) if present)"
 	@echo "  make check        — test + test-integration + trainer-test"
 	@echo "  make build        — gradle build (compile + test all modules)"
@@ -37,6 +38,9 @@ help:
 	@echo "  make mongo-up     — start MongoDB + replica set (podman compose)"
 	@echo "  make mongo-down   — stop MongoDB"
 	@echo "  make mongo-logs   — tail MongoDB logs"
+
+setup:
+	git config core.hooksPath .githooks
 
 # LocalDate 는 JVM 시간대 자정으로 저장되므로 TZ 를 고정한다.
 # bootRun 은 실행 내내 공유 gradle 캐시를 잠가 다른 make 명령을 막으므로 jar 를 만들어 직접 실행한다.
