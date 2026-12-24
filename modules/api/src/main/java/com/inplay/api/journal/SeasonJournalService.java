@@ -32,6 +32,8 @@ public class SeasonJournalService {
 
     private static final Logger log = LoggerFactory.getLogger(SeasonJournalService.class);
 
+    private static final int LOOKBACK_DAYS = 3;
+
     private final GameRepository gameRepository;
     private final SeasonJournalRepository journalRepository;
     private final JournalEntryGenerator generator;
@@ -57,12 +59,17 @@ public class SeasonJournalService {
         this.clock = clock;
     }
 
-    /** @return Notion에 새로 생성한 일지 건수. */
-    public int writeJournalsForToday() {
-        return writeJournalsFor(LocalDate.now(clock));
+    /**
+     * 자정을 넘겨 끝난 경기와 앞선 실패를 주워 담도록 며칠 되돌아본다. 이미 쓴 경기는 마커로 건너뛴다.
+     *
+     * @return Notion에 새로 생성한 일지 건수.
+     */
+    public int writeRecentJournals() {
+        LocalDate today = LocalDate.now(clock);
+        return writeJournals(today.minusDays(LOOKBACK_DAYS), today);
     }
 
-    int writeJournalsFor(LocalDate date) {
+    private int writeJournals(LocalDate from, LocalDate to) {
         if (isBlank(notion.apiKey()) || isBlank(notion.journalDatabaseId())) {
             log.warn("notion api-key/journal-database-id 미설정 — 시즌 일지 생성 skip");
             return 0;
@@ -71,7 +78,7 @@ public class SeasonJournalService {
         String userId = (user.name() == null || user.name().isBlank()) ? "default" : user.name();
         KboTeam myTeam = user.team();
 
-        List<Game> games = gameRepository.findByDateBetween(date, date).stream()
+        List<Game> games = gameRepository.findByDateBetween(from, to).stream()
                 .map(GameMapper::toDomain)
                 .toList();
 
@@ -99,7 +106,7 @@ public class SeasonJournalService {
             }
             written++;
         }
-        log.info("season journal written={} date={}", written, date);
+        log.info("season journal written={} window={}..{}", written, from, to);
         return written;
     }
 

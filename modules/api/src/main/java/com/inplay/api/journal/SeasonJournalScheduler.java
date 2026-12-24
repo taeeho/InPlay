@@ -7,7 +7,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * 매일 밤(기본 23:30 KST) 당일 종료 경기를 Notion 시즌 일지에 기록.
+ * 매일 밤(기본 23:30 KST) 최근 종료 경기를 Notion 시즌 일지에 기록.
  * inplay.journal.scheduler.enabled=false 로 테스트·CLI 환경에서 비활성.
  */
 @Component
@@ -25,7 +25,7 @@ public class SeasonJournalScheduler {
     @Scheduled(cron = "${inplay.journal.cron:0 30 23 * * *}", zone = "${inplay.journal.timezone:Asia/Seoul}")
     public void run() {
         try {
-            int written = service.writeJournalsForToday();
+            int written = service.writeRecentJournals();
             log.info("season journal tick written={}", written);
         } catch (RuntimeException e) {
             log.error("season journal tick failed", e);

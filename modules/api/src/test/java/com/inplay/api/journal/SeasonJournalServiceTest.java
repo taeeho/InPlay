@@ -3,6 +3,7 @@ package com.inplay.api.journal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -54,11 +55,11 @@ class SeasonJournalServiceTest {
 
     @Test
     void writesNotionPageAndMarkerForMyTeamFinalGame() {
-        when(gameRepo.findByDateBetween(DATE, DATE)).thenReturn(List.of(finalGame("g1", "HH", "LG", 5, 3)));
+        when(gameRepo.findByDateBetween(DATE.minusDays(3), DATE)).thenReturn(List.of(finalGame("g1", "HH", "LG", 5, 3)));
         when(journalRepo.existsByUserIdAndSeasonAndGameId("taeeho", 2026, "g1")).thenReturn(false);
         when(notion.createPage(anyMap())).thenReturn(true);
 
-        int written = service(notionProps("key", "db")).writeJournalsForToday();
+        int written = service(notionProps("key", "db")).writeRecentJournals();
 
         assertThat(written).isEqualTo(1);
         verify(notion).createPage(anyMap());
@@ -67,10 +68,10 @@ class SeasonJournalServiceTest {
 
     @Test
     void skipsWhenAlreadyRecorded() {
-        when(gameRepo.findByDateBetween(DATE, DATE)).thenReturn(List.of(finalGame("g1", "HH", "LG", 5, 3)));
+        when(gameRepo.findByDateBetween(DATE.minusDays(3), DATE)).thenReturn(List.of(finalGame("g1", "HH", "LG", 5, 3)));
         when(journalRepo.existsByUserIdAndSeasonAndGameId("taeeho", 2026, "g1")).thenReturn(true);
 
-        int written = service(notionProps("key", "db")).writeJournalsForToday();
+        int written = service(notionProps("key", "db")).writeRecentJournals();
 
         assertThat(written).isZero();
         verify(notion, never()).createPage(anyMap());
@@ -79,9 +80,9 @@ class SeasonJournalServiceTest {
 
     @Test
     void skipsNonMyTeamGame() {
-        when(gameRepo.findByDateBetween(DATE, DATE)).thenReturn(List.of(finalGame("g1", "KIA", "SSG", 1, 0)));
+        when(gameRepo.findByDateBetween(DATE.minusDays(3), DATE)).thenReturn(List.of(finalGame("g1", "KIA", "SSG", 1, 0)));
 
-        int written = service(notionProps("key", "db")).writeJournalsForToday();
+        int written = service(notionProps("key", "db")).writeRecentJournals();
 
         assertThat(written).isZero();
         verify(notion, never()).createPage(anyMap());
@@ -89,11 +90,11 @@ class SeasonJournalServiceTest {
 
     @Test
     void doesNotSaveWhenNotionFails() {
-        when(gameRepo.findByDateBetween(DATE, DATE)).thenReturn(List.of(finalGame("g1", "HH", "LG", 5, 3)));
+        when(gameRepo.findByDateBetween(DATE.minusDays(3), DATE)).thenReturn(List.of(finalGame("g1", "HH", "LG", 5, 3)));
         when(journalRepo.existsByUserIdAndSeasonAndGameId("taeeho", 2026, "g1")).thenReturn(false);
         when(notion.createPage(anyMap())).thenReturn(false);
 
-        int written = service(notionProps("key", "db")).writeJournalsForToday();
+        int written = service(notionProps("key", "db")).writeRecentJournals();
 
         assertThat(written).isZero();
         verify(journalRepo, never()).save(any());
@@ -101,10 +102,25 @@ class SeasonJournalServiceTest {
 
     @Test
     void skipsEntirelyWhenNotionNotConfigured() {
-        int written = service(notionProps("", "")).writeJournalsForToday();
+        int written = service(notionProps("", "")).writeRecentJournals();
 
         assertThat(written).isZero();
         verify(gameRepo, never()).findByDateBetween(any(), any());
         verify(notion, never()).createPage(anyMap());
+    }
+
+    @Test
+    void writesMissedGameFromYesterdayAndSkipsRecordedOne() {
+        GameDocument missed = GameDocument.forNew(
+                "missed", DATE.minusDays(1), "HH", "LG", "FINAL", new ScoreDocument(5, 3));
+        when(gameRepo.findByDateBetween(DATE.minusDays(3), DATE))
+                .thenReturn(List.of(finalGame("recorded", "LG", "HH", 2, 1), missed));
+        when(journalRepo.existsByUserIdAndSeasonAndGameId("taeeho", 2026, "recorded")).thenReturn(true);
+        when(notion.createPage(anyMap())).thenReturn(true);
+
+        int written = service(notionProps("key", "db")).writeRecentJournals();
+
+        assertThat(written).isEqualTo(1);
+        verify(journalRepo).save(argThat(d -> d.gameId().equals("missed")));
     }
 }
