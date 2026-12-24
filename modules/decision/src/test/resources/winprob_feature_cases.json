@@ -1,0 +1,33 @@
+[
+  {
+    "name": "무승부와 양쪽 구장 맞대결",
+    "games": [
+      {"date": "2026-04-01", "home": "HH", "away": "LG", "home_score": 5, "away_score": 3},
+      {"date": "2026-04-02", "home": "LG", "away": "HH", "home_score": 4, "away_score": 2},
+      {"date": "2026-04-03", "home": "HH", "away": "LG", "home_score": 3, "away_score": 3},
+      {"date": "2026-04-04", "home": "LG", "away": "HH", "home_score": 6, "away_score": 1}
+    ],
+    "target": {"date": "2026-04-05", "home": "HH", "away": "LG"},
+    "expected": [0.25, 0.5, 0.5, 0.0, 0.25, 0.5, 0.25]
+  },
+  {
+    "name": "최근 10경기 창과 같은 날 더블헤더 1차전 제외",
+    "games": [
+      {"date": "2026-04-01", "home": "HH", "away": "KIA", "home_score": 5, "away_score": 1},
+      {"date": "2026-04-02", "home": "HH", "away": "KIA", "home_score": 4, "away_score": 2},
+      {"date": "2026-04-03", "home": "HH", "away": "KIA", "home_score": 1, "away_score": 3},
+      {"date": "2026-04-04", "home": "HH", "away": "KIA", "home_score": 0, "away_score": 2},
+      {"date": "2026-04-05", "home": "HH", "away": "KIA", "home_score": 2, "away_score": 2},
+      {"date": "2026-04-06", "home": "HH", "away": "KIA", "home_score": 6, "away_score": 3},
+      {"date": "2026-04-07", "home": "KIA", "away": "HH", "home_score": 1, "away_score": 4},
+      {"date": "2026-04-08", "home": "KIA", "away": "HH", "home_score": 5, "away_score": 2},
+      {"date": "2026-04-09", "home": "KIA", "away": "HH", "home_score": 3, "away_score": 0},
+      {"date": "2026-04-10", "home": "KIA", "away": "HH", "home_score": 2, "away_score": 7},
+      {"date": "2026-04-11", "home": "KIA", "away": "HH", "home_score": 1, "away_score": 1},
+      {"date": "2026-04-12", "home": "KIA", "away": "HH", "home_score": 0, "away_score": 3},
+      {"date": "2026-04-13", "home": "HH", "away": "KIA", "home_score": 0, "away_score": 9}
+    ],
+    "target": {"date": "2026-04-13", "home": "HH", "away": "KIA"},
+    "expected": [0.5, 0.3333333333333333, 0.5, 0.3333333333333333, 0.4, 0.4, 0.5]
+  }
+]

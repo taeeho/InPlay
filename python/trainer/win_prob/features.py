@@ -1,8 +1,8 @@
 """Feature engineering — 경기 시점 직전까지의 통계만 사용 (시간 누설 방지)."""
 from __future__ import annotations
 
-from collections import defaultdict, deque
-from typing import Deque
+from collections import defaultdict
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -17,84 +17,57 @@ FEATURE_COLUMNS: tuple[str, ...] = (
     "h2h_home_win_rate",
 )
 
+RECENT_WINDOW = 10
+
+
+class _Result(NamedTuple):
+    opponent: str
+    at_home: bool
+    won: bool
+
 
 def build_features(games: pd.DataFrame) -> pd.DataFrame:
-    """row 단위 누적 통계를 생성. games는 (season, date) 오름차순 정렬되어 있어야.
+    """경기마다 그 시즌의 이전 날짜 경기만으로 FEATURE_COLUMNS 를 만든다.
 
-    반환: FEATURE_COLUMNS + label 컬럼이 추가된 새 DataFrame (원본 보존).
-    무승부 row는 제외 (label NaN).
+    Java WinProbabilityFeatureBuilder 와 같은 정의다: 무승부는 경기 수에 넣되 승으로 세지 않고,
+    h2h 는 구장과 무관한 두 팀의 맞대결이며, 같은 날 앞선 경기(더블헤더 1차전)는 쓰지 않는다.
+
+    반환: FEATURE_COLUMNS + label, season, date. 무승부의 label 은 NaN.
     """
-    df = games.sort_values(["season", "date"]).reset_index(drop=True).copy()
-
-    # 시즌 단위로 누적 통계 리셋
-    team_g = defaultdict(int)       # 시즌 경기 수
-    team_w = defaultdict(int)       # 시즌 승
-    team_home_g = defaultdict(int)
-    team_home_w = defaultdict(int)
-    team_away_g = defaultdict(int)
-    team_away_w = defaultdict(int)
-    recent: dict[str, Deque[int]] = defaultdict(lambda: deque(maxlen=10))
-    h2h_g: dict[tuple[str, str], int] = defaultdict(int)   # (home, away) home승률용
-    h2h_home_w: dict[tuple[str, str], int] = defaultdict(int)
-
+    df = games.sort_values(["season", "date"])
+    history: dict[str, list[_Result]] = defaultdict(list)
     current_season: int | None = None
 
     rows = []
-    for _, row in df.iterrows():
-        season = int(row["season"])
-        home = str(row["home_team"])
-        away = str(row["away_team"])
-
+    for (season, date), day in df.groupby(["season", "date"]):
         if current_season != season:
-            team_g.clear()
-            team_w.clear()
-            team_home_g.clear()
-            team_home_w.clear()
-            team_away_g.clear()
-            team_away_w.clear()
-            recent.clear()
-            h2h_g.clear()
-            h2h_home_w.clear()
+            history.clear()
             current_season = season
 
-        feat = {
-            "home_season_win_rate": _ratio(team_w[home], team_g[home]),
-            "away_season_win_rate": _ratio(team_w[away], team_g[away]),
-            "home_home_win_rate": _ratio(team_home_w[home], team_home_g[home]),
-            "away_away_win_rate": _ratio(team_away_w[away], team_away_g[away]),
-            "home_recent10_win_rate": _ratio(sum(recent[home]), len(recent[home])),
-            "away_recent10_win_rate": _ratio(sum(recent[away]), len(recent[away])),
-            "h2h_home_win_rate": _ratio(h2h_home_w[(home, away)], h2h_g[(home, away)]),
-        }
+        for game in day.itertuples():
+            home = history[game.home_team]
+            away = history[game.away_team]
+            margin = int(game.home_score) - int(game.away_score)
+            rows.append({
+                "home_season_win_rate": _win_rate(home),
+                "away_season_win_rate": _win_rate(away),
+                "home_home_win_rate": _win_rate([r for r in home if r.at_home]),
+                "away_away_win_rate": _win_rate([r for r in away if not r.at_home]),
+                "home_recent10_win_rate": _win_rate(home[-RECENT_WINDOW:]),
+                "away_recent10_win_rate": _win_rate(away[-RECENT_WINDOW:]),
+                "h2h_home_win_rate": _win_rate([r for r in home if r.opponent == game.away_team]),
+                "label": np.nan if margin == 0 else int(margin > 0),
+                "season": season,
+                "date": date,
+            })
 
-        hs = int(row["home_score"])
-        as_ = int(row["away_score"])
-        if hs == as_:
-            label = np.nan
-        elif hs > as_:
-            label = 1
-            team_w[home] += 1
-            team_home_w[home] += 1
-            recent[home].append(1)
-            recent[away].append(0)
-            h2h_home_w[(home, away)] += 1
-        else:
-            label = 0
-            team_w[away] += 1
-            team_away_w[away] += 1
-            recent[away].append(1)
-            recent[home].append(0)
-
-        team_g[home] += 1
-        team_g[away] += 1
-        team_home_g[home] += 1
-        team_away_g[away] += 1
-        h2h_g[(home, away)] += 1
-
-        rows.append({**feat, "label": label, "season": season, "date": row["date"]})
+        for game in day.itertuples():
+            margin = int(game.home_score) - int(game.away_score)
+            history[game.home_team].append(_Result(game.away_team, True, margin > 0))
+            history[game.away_team].append(_Result(game.home_team, False, margin < 0))
 
     return pd.DataFrame(rows)
 
 
-def _ratio(num: int, denom: int) -> float:
-    return float(num) / float(denom) if denom else 0.5
+def _win_rate(results: list[_Result]) -> float:
+    return sum(r.won for r in results) / len(results) if results else 0.5

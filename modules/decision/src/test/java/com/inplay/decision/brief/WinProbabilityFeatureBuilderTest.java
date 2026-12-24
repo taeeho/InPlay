@@ -2,12 +2,16 @@ package com.inplay.decision.brief;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inplay.core.domain.game.Game;
 import com.inplay.core.domain.game.GameStatus;
 import com.inplay.core.domain.game.Score;
 import com.inplay.core.domain.id.GameId;
 import com.inplay.core.domain.team.KboTeam;
+import java.io.IOException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -59,6 +63,37 @@ class WinProbabilityFeatureBuilderTest {
         assertThat(features).isPresent();
         // HH 3 games: tie + win + lose → 1 win / 3 = 0.333 (tie ≠ win)
         assertThat(features.get().homeSeasonWinRate()).isCloseTo(1.0 / 3, within(1e-6));
+    }
+
+    /** Python trainer 의 test_features.py 가 같은 파일로 같은 값을 확인한다. */
+    @Test
+    void matchesFeatureCasesSharedWithTrainer() throws IOException {
+        var cases = new ObjectMapper().readTree(getClass().getResource("/winprob_feature_cases.json"));
+        assertThat(cases).isNotEmpty();
+        for (JsonNode c : cases) {
+            List<Game> history = new ArrayList<>();
+            for (JsonNode g : c.get("games")) {
+                history.add(finalGame("g" + history.size(), date(g), team(g, "home"), team(g, "away"),
+                        g.get("home_score").asInt(), g.get("away_score").asInt()));
+            }
+            JsonNode t = c.get("target");
+
+            var f = builder.build(scheduled("t", date(t), team(t, "home"), team(t, "away")), history).orElseThrow();
+
+            double[] actual = {
+                    f.homeSeasonWinRate(), f.awaySeasonWinRate(), f.homeHomeWinRate(), f.awayAwayWinRate(),
+                    f.homeRecent10WinRate(), f.awayRecent10WinRate(), f.h2hHomeWinRate()};
+            double[] expected = new ObjectMapper().convertValue(c.get("expected"), double[].class);
+            assertThat(actual).as(c.get("name").asText()).containsExactly(expected, within(1e-9));
+        }
+    }
+
+    private static LocalDate date(JsonNode node) {
+        return LocalDate.parse(node.get("date").asText());
+    }
+
+    private static KboTeam team(JsonNode node, String field) {
+        return KboTeam.fromCode(node.get(field).asText());
     }
 
     private static org.assertj.core.data.Offset<Double> within(double v) {
