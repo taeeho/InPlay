@@ -39,6 +39,7 @@ help:
 	@echo "  make mongo-logs   — tail MongoDB logs"
 
 # LocalDate 는 JVM 시간대 자정으로 저장되므로 TZ 를 고정한다.
+# bootRun 은 실행 내내 공유 gradle 캐시를 잠가 다른 make 명령을 막으므로 jar 를 만들어 직접 실행한다.
 # .env 의 MONGO_URI 는 localhost 기준이라 컨테이너 안에서 쓸 주소로 덮는다.
 dev:
 	podman run --rm --init --name inplay-dev \
@@ -49,7 +50,8 @@ dev:
 	  $(if $(wildcard $(ENV_FILE)),--env-file $(ENV_FILE)) \
 	  -e TZ=Asia/Seoul \
 	  -e MONGO_URI=mongodb://mongo:27017/inplay \
-	  -w /app $(GRADLE_IMAGE) ./gradlew :modules:api:bootRun
+	  -w /app $(GRADLE_IMAGE) \
+	  sh -c "./gradlew --no-daemon :modules:api:bootJar && exec java -jar modules/api/build/libs/inplay.jar"
 
 check: test test-integration trainer-test
 

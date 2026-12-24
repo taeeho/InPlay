@@ -28,6 +28,10 @@ dependencies {
     testImplementation("org.testcontainers:mongodb:1.20.2")
 }
 
+tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
+    archiveFileName = "inplay.jar" // make dev 가 실행한다
+}
+
 // 기본 작업 디렉터리는 modules/api 라 inplay.ml.model-dir 의 상대 경로가 어긋난다.
 tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
     workingDir = rootProject.projectDir
