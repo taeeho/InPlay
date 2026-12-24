@@ -47,12 +47,13 @@ inplay:
   collector:
     kbo:
       schedule-url: ${INPLAY_KBO_SCHEDULE_URL:https://www.koreabaseball.com/Schedule/Schedule.aspx}
-      # http: jsoup-only(데이터 비어있음, W1 게이트 통과 X)
-      # headless: Playwright SSR 렌더링 후 DOM 파싱 (ADR-008/009) — 운영 기본값
-      mode: ${INPLAY_KBO_COLLECTOR_MODE:headless}
+      # http: 정적 HTML 파싱 (KBO 는 일정 표를 AJAX 로 채워 실사이트에서는 0건)
+      # headless: Playwright 렌더링 후 DOM 파싱 (Chromium 필요, ADR-009)
+      mode: ${INPLAY_KBO_COLLECTOR_MODE:http}
     schedule:
       # KBO 일정 주기 수집 → mongo game upsert. UA는 코드 상수(KboHeadlessScheduleSource.USER_AGENT / CollectorUserAgent.VALUE).
-      enabled: ${INPLAY_COLLECTOR_SCHEDULE_ENABLED:true}
+      # KBO robots.txt 가 전체 차단이라 꺼 둔다 (ADR-015). 새 source 가 정해지기 전에는 켜지 않는다.
+      enabled: ${INPLAY_COLLECTOR_SCHEDULE_ENABLED:false}
       interval: ${INPLAY_COLLECTOR_SCHEDULE_INTERVAL:PT5M}
       initial-delay: ${INPLAY_COLLECTOR_SCHEDULE_INITIAL_DELAY:PT10S}
       window-days: ${INPLAY_COLLECTOR_SCHEDULE_WINDOW_DAYS:7}

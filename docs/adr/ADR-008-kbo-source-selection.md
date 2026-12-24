@@ -1,6 +1,6 @@
 # ADR-008: KBO 일정 source — 공식 사이트 + headless 렌더링
 
-- Status: Accepted
+- Status: Suspended — ADR-015 로 중단 (2026-12-24)
 - Date: 2026-05-19
 
 ## Context

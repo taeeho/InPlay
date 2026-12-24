@@ -1,6 +1,6 @@
 # ADR-009: collector headless 브라우저 — 회색지대 운영
 
-- Status: Accepted
+- Status: Suspended — ADR-015 로 중단 (2026-12-24)
 - Date: 2026-05-19
 
 ## Context
