@@ -1,5 +1,8 @@
 package com.inplay.api;
 
+import java.util.concurrent.TimeUnit;
+import org.springframework.boot.autoconfigure.mongo.MongoClientSettingsBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.mongodb.repository.config.EnableMongoRepositories;
 
@@ -9,4 +12,12 @@ import org.springframework.data.mongodb.repository.config.EnableMongoRepositorie
  */
 @Configuration
 @EnableMongoRepositories(basePackages = "com.inplay.ingest")
-public class PersistenceConfig {}
+public class PersistenceConfig {
+
+    /** 기본 30초면 DB 가 내려갔을 때 화면과 health 가 그만큼 멈춘다. */
+    @Bean
+    MongoClientSettingsBuilderCustomizer failFastWhenMongoIsDown() {
+        return settings -> settings.applyToClusterSettings(
+                cluster -> cluster.serverSelectionTimeout(3, TimeUnit.SECONDS));
+    }
+}

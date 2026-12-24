@@ -14,6 +14,7 @@ import com.inplay.decision.brief.BriefGenerator;
 import com.inplay.decision.brief.WinProbabilityBrief;
 import com.inplay.ingest.game.GameDocument;
 import com.inplay.ingest.game.GameRepository;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -27,6 +28,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = DashboardController.class)
@@ -66,6 +68,10 @@ class DashboardControllerTest {
     void pageAssetsAreServedLocally() throws Exception {
         when(repository.findByDateBetween(any(), any())).thenReturn(List.of());
         String html = mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        for (String errorPage : List.of("404", "5xx")) {
+            html += new ClassPathResource("templates/error/" + errorPage + ".html")
+                    .getContentAsString(StandardCharsets.UTF_8);
+        }
 
         List<String> assets = Pattern.compile("<(?:link|script)[^>]*(?:href|src)=\"([^\"]+)\"").matcher(html)
                 .results().map(m -> m.group(1)).toList();
