@@ -1,0 +1,151 @@
+/* Pico 위에 얹는 대시보드 전용 스타일. 색은 Pico 변수만 써서 다크 모드를 따라간다. */
+:root {
+    --pico-font-size: 100%;
+}
+
+body {
+    word-break: keep-all;
+}
+
+.page {
+    max-width: 45rem;
+    padding-block: 1.5rem;
+}
+
+.page-header {
+    margin-bottom: 1.5rem;
+}
+
+.page-header h1 {
+    margin-bottom: 0.25rem;
+    font-size: 1.5rem;
+}
+
+.page-header p,
+.section-header h2 {
+    margin-bottom: 0;
+}
+
+.muted {
+    color: var(--pico-muted-color);
+}
+
+.notice {
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid var(--pico-primary);
+    background: var(--pico-card-sectioning-background-color);
+}
+
+section {
+    margin-bottom: 2rem;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+h2 {
+    font-size: 1.25rem;
+}
+
+.section-header button {
+    flex: none;
+    width: auto;
+    margin: 0;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+}
+
+.games {
+    margin: 0;
+    padding: 0;
+}
+
+.games li {
+    margin: 0;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--pico-muted-border-color);
+    list-style: none;
+}
+
+.games li:last-child {
+    border-bottom: 1px solid var(--pico-muted-border-color);
+}
+
+.matchup {
+    display: grid;
+    grid-template-columns: 1fr 5rem 1fr 3rem;
+    align-items: baseline;
+    font-size: 1.125rem;
+}
+
+.matchup .away {
+    text-align: right;
+}
+
+.score {
+    text-align: center;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.mine {
+    color: var(--pico-primary);
+    font-weight: 700;
+}
+
+.status {
+    text-align: right;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    color: var(--pico-muted-color);
+}
+
+.status.live {
+    color: var(--pico-primary);
+    font-weight: 700;
+}
+
+.win-rate {
+    margin: 0.25rem 3rem 0 0;
+    text-align: center;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.recent {
+    margin-bottom: 0;
+}
+
+.recent th,
+.recent td {
+    padding: 0.5rem 0.25rem;
+    white-space: nowrap;
+}
+
+.recent :is(th, td):first-child {
+    padding-left: 0;
+}
+
+.recent :is(th, td):last-child {
+    padding-right: 0;
+}
+
+.recent .away {
+    text-align: right;
+}
+
+.recent tbody th {
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+:is(a, button):focus-visible {
+    outline: 3px solid var(--pico-primary);
+    outline-offset: 2px;
+}

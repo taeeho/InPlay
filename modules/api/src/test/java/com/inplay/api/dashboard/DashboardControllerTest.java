@@ -1,5 +1,6 @@
 package com.inplay.api.dashboard;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -17,6 +18,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,7 +57,52 @@ class DashboardControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attributeExists("user", "today", "rows", "recent"))
                 .andExpect(content().string(Matchers.containsString("taeeho")))
-                .andExpect(content().string(Matchers.containsString("KBO 동반시청")));
+                .andExpect(content().string(Matchers.containsString("KBO 동반시청")))
+                .andExpect(content().string(Matchers.containsString("저장된 오늘 경기가 없습니다")))
+                .andExpect(content().string(Matchers.containsString("경기 일정 수집이 꺼져 있어")));
+    }
+
+    @Test
+    void pageAssetsAreServedLocally() throws Exception {
+        when(repository.findByDateBetween(any(), any())).thenReturn(List.of());
+        String html = mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+
+        List<String> assets = Pattern.compile("<(?:link|script)[^>]*(?:href|src)=\"([^\"]+)\"").matcher(html)
+                .results().map(m -> m.group(1)).toList();
+
+        assertThat(assets).hasSizeGreaterThanOrEqualTo(3).allMatch(a -> a.startsWith("/"));
+        for (String asset : assets) {
+            mvc.perform(get(asset)).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void recentGamesAreNewestFirstWithKoreanLabels() throws Exception {
+        when(repository.findByDateBetween(any(), any())).thenReturn(List.of());
+        when(repository.findByDateBetween(TODAY.minusDays(7), TODAY.minusDays(1))).thenReturn(List.of(
+                GameDocument.forNew("old", TODAY.minusDays(5), "DOOSAN", "HH", "FINAL",
+                        new GameDocument.ScoreDocument(5, 3)),
+                GameDocument.forNew("new", TODAY.minusDays(1), "KT", "LG", "CANCELED",
+                        new GameDocument.ScoreDocument(0, 0))));
+
+        mvc.perform(get("/"))
+                .andExpect(content().string(Matchers.stringContainsInOrder(
+                        "5/19 (화)", "LG", "KT", "취소", "5/15 (금)", "한화", "3 : 5", "두산", "종료")));
+    }
+
+    @Test
+    void missingPredictionIsShownAsNotReady() throws Exception {
+        when(repository.findByDateBetween(any(), any())).thenReturn(List.of());
+        when(repository.findByDateBetween(TODAY, TODAY)).thenReturn(List.of(GameDocument.forNew(
+                "g", TODAY, "HH", "LG", "SCHEDULED", new GameDocument.ScoreDocument(0, 0))));
+        when(briefGenerator.generate(any(), any(), any())).thenReturn(new WinProbabilityBrief(
+                new com.inplay.core.domain.id.GameId("g"), TODAY, KboTeam.HH, KboTeam.LG,
+                null, KboTeam.HH, "모델 미준비 (ONNX 산출물 없음)"));
+
+        mvc.perform(get("/dashboard/today"))
+                .andExpect(content().string(Matchers.containsString("승률 예측 준비 전")))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("ONNX"))))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("**"))));
     }
 
     @Test
@@ -85,7 +132,7 @@ class DashboardControllerTest {
 
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(Matchers.containsString("HH")))
+                .andExpect(content().string(Matchers.containsString("한화")))
                 .andExpect(content().string(Matchers.containsString("LG")))
                 .andExpect(content().string(Matchers.containsString("62.0%")));
     }

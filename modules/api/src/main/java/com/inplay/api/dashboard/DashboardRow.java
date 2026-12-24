@@ -1,34 +1,36 @@
 package com.inplay.api.dashboard;
 
 import com.inplay.core.domain.game.Game;
+import com.inplay.core.domain.game.GameStatus;
 import com.inplay.core.domain.team.KboTeam;
 import java.time.LocalDate;
 
+/** @param homeWinProbability 예측이 없으면 null */
 public record DashboardRow(
-        String gameId,
         LocalDate date,
         KboTeam homeTeam,
         KboTeam awayTeam,
-        String status,
+        GameStatus status,
         int homeScore,
         int awayScore,
-        String briefMarkdown,
-        boolean modelReady) {
+        Double homeWinProbability) {
 
-    public static DashboardRow of(Game g, String brief, boolean modelReady) {
+    public static DashboardRow of(Game g, Double homeWinProbability) {
         return new DashboardRow(
-                g.id().value(),
                 g.date(),
                 g.homeTeam(),
                 g.awayTeam(),
-                g.status().name(),
+                g.status(),
                 g.score().home(),
                 g.score().away(),
-                brief,
-                modelReady);
+                homeWinProbability);
     }
 
-    public boolean isFinal() {
-        return "FINAL".equals(status);
+    public boolean hasScore() {
+        return status == GameStatus.FINAL || status == GameStatus.LIVE;
+    }
+
+    public boolean isCalledOff() {
+        return status == GameStatus.CANCELED || status == GameStatus.POSTPONED;
     }
 }

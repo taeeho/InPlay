@@ -18,6 +18,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-validation")
 
+    // 경로에 버전이 들어간다. 올릴 때 templates 의 /webjars/ 링크도 함께 바꾼다 (DashboardControllerTest 가 확인).
+    runtimeOnly("org.webjars.npm:picocss__pico:2.1.1")
+    runtimeOnly("org.webjars.npm:htmx.org:2.0.11")
+
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.security:spring-security-test")
     testImplementation("org.testcontainers:junit-jupiter:1.20.2")

@@ -3,55 +3,53 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>inplay — KBO dashboard</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
-    <script src="https://unpkg.com/htmx.org@2.0.3"></script>
-    <style>
-        .team { font-weight: 600; }
-        .team.mine { color: var(--pico-primary); }
-        .score { font-variant-numeric: tabular-nums; }
-        .brief { white-space: pre-wrap; font-size: 0.9rem; color: var(--pico-muted-color); margin-top: 0.25rem; }
-        .pill { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.75rem; background: var(--pico-muted-border-color); }
-        .pill.live { background: var(--pico-primary); color: white; }
-        .pill.final { background: var(--pico-secondary); color: white; }
-        .row { display: grid; grid-template-columns: 80px 1fr auto auto; gap: 1rem; align-items: baseline; padding: 0.5rem 0; border-bottom: 1px solid var(--pico-muted-border-color); }
-    </style>
+    <meta name="color-scheme" content="light dark">
+    <title>inplay — KBO 동반시청</title>
+    <link rel="stylesheet" href="/webjars/picocss__pico/2.1.1/css/pico.min.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <script src="/webjars/htmx.org/2.0.11/dist/htmx.min.js" defer></script>
 </head>
 <body>
-<main class="container">
-    <header style="display: flex; justify-content: space-between; align-items: baseline;">
-        <hgroup>
-            <h2>inplay</h2>
-            <p>KBO 동반시청 대시보드 — <span th:text="${user.name}">user</span> (응원팀: <span class="team mine" th:text="${user.team}">HH</span>)</p>
-        </hgroup>
-        <small th:text="${today}">2026-05-20</small>
+<main class="container page">
+    <header class="page-header">
+        <h1>inplay</h1>
+        <p class="muted"><span th:text="${user.name}">user</span> · 응원팀 <span class="mine" th:text="#{|team.${user.team}|}">한화</span></p>
     </header>
 
-    <section id="today-section">
+    <p th:unless="${collecting}" class="notice">경기 일정 수집이 꺼져 있어 저장된 경기만 보여 줍니다.</p>
+
+    <section>
         <div th:replace="~{dashboard/_today :: today}">today fragment</div>
     </section>
 
     <section>
-        <h3>최근 7일</h3>
-        <div th:if="${recent.isEmpty()}">
-            <p><em>최근 일주일 경기 데이터 없음. <code>collector</code>가 아직 안 돌았거나 비시즌입니다.</em></p>
-        </div>
-        <div th:each="row : ${recent}" class="row">
-            <span th:text="${row.date}">date</span>
-            <span>
-                <span class="team" th:classappend="${row.awayTeam.name() == user.team.name() ? 'mine' : ''}" th:text="${row.awayTeam}">AWAY</span>
-                @
-                <span class="team" th:classappend="${row.homeTeam.name() == user.team.name() ? 'mine' : ''}" th:text="${row.homeTeam}">HOME</span>
-            </span>
-            <span class="score" th:if="${row.isFinal()}" th:text="|${row.awayScore} - ${row.homeScore}|">0-0</span>
-            <span class="score" th:unless="${row.isFinal()}">—</span>
-            <span class="pill" th:classappend="${row.isFinal() ? 'final' : ''}" th:text="${row.status}">STATUS</span>
-        </div>
+        <div class="section-header"><h2>최근 7일</h2></div>
+        <p th:if="${recent.isEmpty()}" class="muted">최근 7일 동안 저장된 경기가 없습니다.</p>
+        <table class="recent" th:unless="${recent.isEmpty()}">
+            <thead>
+            <tr>
+                <th scope="col">날짜</th>
+                <th scope="col" class="away">원정</th>
+                <th scope="col" class="score">점수</th>
+                <th scope="col">홈</th>
+                <th scope="col" class="status">상태</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${recent}">
+                <th scope="row" th:text="${#temporals.format(row.date, 'M/d (E)')}">5/19 (화)</th>
+                <td class="away"><span th:classappend="${row.awayTeam == user.team ? 'mine' : ''}"
+                                       th:text="#{|team.${row.awayTeam}|}">두산</span></td>
+                <td class="score" th:text="${row.hasScore() ? row.awayScore + ' : ' + row.homeScore : '–'}">3 : 5</td>
+                <td><span th:classappend="${row.homeTeam == user.team ? 'mine' : ''}"
+                          th:text="#{|team.${row.homeTeam}|}">한화</span></td>
+                <td class="status" th:text="#{|status.${row.status}|}">종료</td>
+            </tr>
+            </tbody>
+        </table>
     </section>
 
-    <footer>
-        <small>로컬 베타 · ADR-005 합법 안전선 준수 · <a href="https://github.com/taeeho/InPlay">GitHub</a></small>
-    </footer>
+    <footer><small><a href="https://github.com/taeeho/InPlay">GitHub 저장소</a></small></footer>
 </main>
 </body>
 </html>

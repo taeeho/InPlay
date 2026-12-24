@@ -1,6 +1,10 @@
 spring:
   application:
     name: inplay
+  web:
+    # 화면이 한국어뿐이라 브라우저 언어와 무관하게 날짜·문구 로캘을 고정한다.
+    locale: ko_KR
+    locale-resolver: fixed
   threads:
     virtual:
       enabled: true

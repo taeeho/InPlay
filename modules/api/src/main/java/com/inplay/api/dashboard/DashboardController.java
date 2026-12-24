@@ -2,14 +2,15 @@ package com.inplay.api.dashboard;
 
 import com.inplay.api.brief.DefaultUserProperties;
 import com.inplay.core.domain.game.Game;
-import com.inplay.decision.brief.BriefFormatter;
 import com.inplay.decision.brief.BriefGenerator;
 import com.inplay.ingest.game.GameMapper;
 import com.inplay.ingest.game.GameRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Month;
+import java.util.Comparator;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,16 +22,19 @@ public class DashboardController {
     private final BriefGenerator briefGenerator;
     private final DefaultUserProperties user;
     private final Clock clock;
+    private final boolean collecting;
 
     public DashboardController(
             GameRepository repository,
             BriefGenerator briefGenerator,
             DefaultUserProperties user,
-            Clock clock) {
+            Clock clock,
+            @Value("${inplay.collector.schedule.enabled:false}") boolean collecting) {
         this.repository = repository;
         this.briefGenerator = briefGenerator;
         this.user = user;
         this.clock = clock;
+        this.collecting = collecting;
     }
 
     @GetMapping("/")
@@ -40,6 +44,7 @@ public class DashboardController {
         model.addAttribute("today", today);
         model.addAttribute("rows", todayRows(today));
         model.addAttribute("recent", recentRows(today));
+        model.addAttribute("collecting", collecting);
         return "dashboard/index";
     }
 
@@ -58,17 +63,16 @@ public class DashboardController {
                 .toList();
         return repository.findByDateBetween(date, date).stream()
                 .map(GameMapper::toDomain)
-                .map(g -> {
-                    var brief = briefGenerator.generate(g, seasonHistory, user.team());
-                    return DashboardRow.of(g, BriefFormatter.format(brief), brief.isModelReady());
-                })
+                .map(g -> DashboardRow.of(
+                        g, briefGenerator.generate(g, seasonHistory, user.team()).homeWinProbability()))
                 .toList();
     }
 
     private List<DashboardRow> recentRows(LocalDate today) {
         return repository.findByDateBetween(today.minusDays(7), today.minusDays(1)).stream()
                 .map(GameMapper::toDomain)
-                .map(g -> DashboardRow.of(g, null, false))
+                .sorted(Comparator.comparing(Game::date).reversed().thenComparing(g -> g.id().value()))
+                .map(g -> DashboardRow.of(g, null))
                 .toList();
     }
 
