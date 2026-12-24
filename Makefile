@@ -1,7 +1,7 @@
 # inplay — convenience commands. All builds run inside podman so host JDK
 # version (Java 25 in dev) does not interfere with the pinned JDK 21.
 
-.PHONY: help build test test-integration test-headless trainer-test clean shell tasks compile mongo-up mongo-down mongo-logs
+.PHONY: help dev build check test test-integration test-headless trainer-test clean shell tasks compile mongo-up mongo-down mongo-logs
 
 GRADLE_IMAGE := docker.io/gradle:8.10-jdk21
 # ADR-009 headless 라이브 테스트 전용 — Chromium 포함. Playwright Java 버전(1.49.0)과 태그 일치 필요.
@@ -10,14 +10,21 @@ UV_IMAGE := ghcr.io/astral-sh/uv:python3.11-bookworm
 UV_CACHE := inplay-uv-cache
 GRADLE_CACHE := inplay-gradle-cache
 GRADLE_RUN   := podman run --rm \
-                  -v $(PWD):/app \
+                  -v $(CURDIR):/app \
                   -v $(GRADLE_CACHE):/home/gradle/.gradle \
                   -w /app $(GRADLE_IMAGE)
 PODMAN_SOCK   = $(patsubst unix://%,%,$(shell podman info --format '{{.Host.RemoteSocket.Path}}'))
 COMPOSE_FILE := infra/compose/podman-compose.yml
+# compose 가 만드는 네트워크 (프로젝트명 = compose 파일의 폴더명)
+COMPOSE_NET  := compose_default
+
+PORT     ?= 8080
+ENV_FILE ?= .env
 
 help:
 	@echo "Available targets:"
+	@echo "  make dev          — run the app on http://127.0.0.1:$(PORT) (needs make mongo-up; reads $(ENV_FILE) if present)"
+	@echo "  make check        — test + test-integration + trainer-test"
 	@echo "  make build        — gradle build (compile + test all modules)"
 	@echo "  make compile      — compile all modules only"
 	@echo "  make test         — run all tests"
@@ -30,6 +37,21 @@ help:
 	@echo "  make mongo-up     — start MongoDB + replica set (podman compose)"
 	@echo "  make mongo-down   — stop MongoDB"
 	@echo "  make mongo-logs   — tail MongoDB logs"
+
+# LocalDate 는 JVM 시간대 자정으로 저장되므로 TZ 를 고정한다.
+# .env 의 MONGO_URI 는 localhost 기준이라 컨테이너 안에서 쓸 주소로 덮는다.
+dev:
+	podman run --rm --init --name inplay-dev \
+	  -v $(CURDIR):/app \
+	  -v $(GRADLE_CACHE):/home/gradle/.gradle \
+	  --network $(COMPOSE_NET) \
+	  -p 127.0.0.1:$(PORT):8080 \
+	  $(if $(wildcard $(ENV_FILE)),--env-file $(ENV_FILE)) \
+	  -e TZ=Asia/Seoul \
+	  -e MONGO_URI=mongodb://mongo:27017/inplay \
+	  -w /app $(GRADLE_IMAGE) ./gradlew :modules:api:bootRun
+
+check: test test-integration trainer-test
 
 build:
 	$(GRADLE_RUN) ./gradlew build
@@ -44,7 +66,7 @@ test:
 # 컨테이너 정리는 @Container 가 하므로 Ryuk 는 끈다.
 test-integration:
 	podman run --rm \
-	  -v $(PWD):/app \
+	  -v $(CURDIR):/app \
 	  -v $(GRADLE_CACHE):/home/gradle/.gradle \
 	  -v $(PODMAN_SOCK):/var/run/docker.sock \
 	  --security-opt label=disable --user 0 \
@@ -57,7 +79,7 @@ test-integration:
 # GRADLE_USER_HOME 으로 캐시 볼륨 공유. 폴링 1회, 수집 데이터 미커밋.
 test-headless:
 	podman run --rm \
-	  -v $(PWD):/app \
+	  -v $(CURDIR):/app \
 	  -v $(GRADLE_CACHE):/home/gradle/.gradle \
 	  -e GRADLE_USER_HOME=/home/gradle/.gradle \
 	  -e KBO_LIVE=1 \
@@ -67,7 +89,7 @@ test-headless:
 # 저장소 루트를 마운트한다 — trainer 테스트가 Java 쪽 정의(팀 코드, 공유 fixture)를 읽는다.
 trainer-test:
 	podman run --rm \
-	  -v $(PWD):/app:ro \
+	  -v $(CURDIR):/app:ro \
 	  -v $(UV_CACHE):/cache \
 	  -e UV_CACHE_DIR=/cache/uv -e UV_PROJECT_ENVIRONMENT=/cache/venv -e UV_LINK_MODE=copy \
 	  -e PYTHONDONTWRITEBYTECODE=1 -e RUFF_NO_CACHE=true \
@@ -82,7 +104,7 @@ clean:
 
 shell:
 	podman run --rm -it \
-	  -v $(PWD):/app \
+	  -v $(CURDIR):/app \
 	  -v $(GRADLE_CACHE):/home/gradle/.gradle \
 	  -w /app $(GRADLE_IMAGE) bash
 
