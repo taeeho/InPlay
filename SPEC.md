@@ -18,15 +18,14 @@
 
 | 정보 | source | 도구 | 합법성 |
 |---|---|---|---|
-| **KBO 일정·결과** | `koreabaseball.com/Schedule/Schedule.aspx` | **Playwright headless** (`KboHeadlessScheduleSource`) — 일정이 `/ws/` AJAX로만 렌더돼 SSR된 DOM 파싱 | robots allow `/Schedule/`, ToS 자동수집 금지 없음 (ADR-008/009) |
+| **KBO 일정·결과** | `koreabaseball.com/Schedule/Schedule.aspx` | **Playwright headless** (`KboHeadlessScheduleSource`) — 일정이 `/ws/` AJAX로만 렌더돼 SSR된 DOM 파싱 | **중단** — 2026-12-15 robots 전체 차단 (ADR-015) |
 | KBO raw HTTP | 동일 | `KboHttpScheduleSource` (RestClient + jsoup) — 빈 골격만 받음, fixture/폴백용 | |
-| 라이브 이벤트 | (W3 운영 미정) | headless polling 30초 | ADR-009 |
+| 라이브 이벤트 | (W3 운영 미정) | 미구현 | 출처 결정 필요 |
 | 학습 데이터 | Wikipedia 시즌 페이지 + 수기 CSV | requests / 수기 | CC-BY-SA |
 | ~~Statiz/Naver/Daum~~ | - | **전부 폐기** | robots `*` Disallow (ADR-008) |
 
 - **파싱**: `KboScheduleParser` (jsoup). 한글 팀명 → 코드 키 번역은 이 경계 계층에서만 (anti-corruption).
 - **가드**: `RobotsGuard`(robots.txt 캐시 24h) + `PollingRateLimiter`(분당 1회/경기중 30초) + UA 명시.
-- **개발 보조**: 실 KBO DOM 구조 확인은 **Playwright MCP**(운영 아님). 봇탐지 강한 사이트는 DrissionPage.
 
 ## 출력·알림 — 어디에 무엇으로
 
@@ -34,7 +33,7 @@
 |---|---|---|
 | Discord webhook | pre-game brief, 실시간 clutch push | RestClient (`DiscordWebhookClient`), **사용자별 URL 분리** |
 | Notion API | 시즌 자동 일지 | RestClient `POST /v1/pages` (`NotionClient`), DB 수동 생성 |
-| 웹 대시보드 | 오늘 일정 한눈 보기 (`GET /`) | **Thymeleaf + HTMX + Pico.css (CDN)**, 번들러 없음 (ADR-010) |
+| 웹 대시보드 | 오늘 일정 한눈 보기 (`GET /`) | **Thymeleaf + HTMX + Pico.css (webjar)**, 번들러 없음 (ADR-010) |
 
 ## 모델 4종 (ensemble)
 
@@ -57,4 +56,4 @@
 ## 검증 도구
 
 - JUnit 5 + AssertJ + Testcontainers(mongo, `integrationTest` sourceSet).
-- 명령: `make test`(전체), `make test-headless`(실 KBO fetch, `KBO_LIVE=1` + Playwright 이미지).
+- 명령: `make check` = `make test`(Java 단위) + `make test-integration`(Testcontainers) + `make trainer-test`(Python).

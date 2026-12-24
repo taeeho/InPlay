@@ -6,10 +6,13 @@
 - 목적: 본인 + 친구 5~10명이 KBO 시즌 내내 매일 사용. 동시에 AI 엔지니어 채용 포트폴리오.
 - 스택: Java 21 · Spring Boot 3.3 · MongoDB · ONNX Runtime Java · Python(학습 전용)
 
-## 빌드 · 테스트 (명령 검증: 2026-07-23 `make compile` BUILD SUCCESSFUL)
-- **모든 gradle 빌드는 podman 컨테이너 안에서**: `make compile` / `make test` / `make build` (또는 `./scripts/podman-gradle.sh <task>`)
+## 빌드 · 테스트 (명령 검증: 2026-12-25 `make check`)
+- **모든 gradle 빌드는 podman 컨테이너 안에서**: `make compile` / `make test` / `make check` (또는 `./scripts/podman-gradle.sh <task>`)
 - **Host에서 직접 `gradle`·`./gradlew` 호출 금지** — host JDK 25 ≠ 컨테이너 JDK 21(`docker.io/gradle:8.10-jdk21`)
-- MongoDB: `make mongo-up` / `make mongo-down`. 통합 테스트는 JUnit 5 + Testcontainers(mongo), podman compose 기동 후.
+- 실행: `make mongo-up` 후 `make dev` (http://127.0.0.1:8080). 종료는 Ctrl-C, `make mongo-down`
+- 통합 테스트: `make test-integration` — Testcontainers 가 mongo 를 직접 띄우므로 `make mongo-up` 불필요
+- Python trainer: `make trainer-test` (ruff + pytest, 컨테이너 안 uv)
+- 새 clone 에서는 `make setup` 으로 git hook 을 켠다
 - 전체 타깃 목록: `make help`
 
 ## 합법 안전선 (불변)
@@ -38,7 +41,8 @@
 - 학습 코드의 Java 포팅 (ONNX 경계 유지)
 - ONNX parity test 없는 모델 swap
 - `.env` commit
-- `git push` 자동 실행 (push는 사용자가 직접 — pre-push hook으로도 차단됨)
+- `git push` 자동 실행 (push는 사용자가 직접). pre-push hook 은 Codex 의 push 를 막고, 모든 push 에서 커밋 신원·AI trailer·비밀정보를 검사한다
+- `make test-headless` 실행과 KBO 수집 켜기 (robots 전체 차단, ADR-015)
 
 ## 운영
 - 모든 ADR ≤ 300자. `docs/adr/` 또는 Notion ADR DB. 새 의존성·아키텍처 변경은 ADR 후 진행.

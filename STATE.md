@@ -1,58 +1,48 @@
-# inplay — 현재 상황 (2026-06-09)
+# inplay — 현재 상태 (2026-12-25)
 
-> 지금 어디까지 됐나. 앞으로 할 일은 `HANDOFF.md`, 전체 흐름은 `WORKFLOW.md`, 기술은 `SPEC.md`.
+> 앞으로 할 일은 `HANDOFF.md`, 전체 흐름은 `WORKFLOW.md`, 기술은 `SPEC.md`.
 
 ## 한 줄
 
-코드 골격은 W6까지 완료. **실데이터 파이프라인 입구(KBO 일정 수집)를 방금 뚫음** — 실 KBO 125경기 100% 파싱 검증. 다음은 실 polling 운영 wiring + ONNX 모델 학습.
+W6까지 코드가 있고 빌드·테스트·실행이 된다. **KBO robots.txt 전체 차단(2026-12-15)으로 일정 수집을 껐고(ADR-015), 새 출처가 정해질 때까지 새 경기 데이터가 들어오지 않는다.**
 
-## 모듈별 상태
+## 모듈
 
 | 모듈 | 상태 |
 |---|---|
-| core | ✅ 도메인 record + invariant. **(2026-06-09) `KboTeam` 두산 누락 버그 수정 (HAN→DOOSAN)** |
-| collector | ✅ HTTP+headless+robots+ratelimit. **`KboScheduleParser` 실 DOM 전면 재작성 + 실데이터 125경기 100% 검증** |
-| ingest | ✅ game / live_event(TS) / season_journal / user Document + repository + mapper |
-| ml-inference | ✅ ONNX 래퍼 스켈레톤 3종 (winprob/clutch/pitcher) + parity test (**모델 산출물 없어 skip 상태**) |
-| decision | ✅ WPA 엔진(RE24+WE) + clutch 감지 + 4단계 알림 정책 |
-| notify | ✅ Discord client + brief/clutch formatter |
-| journal | ✅ Notion client + 시즌 일지 생성 |
-| api | ✅ scheduler(brief/journal) + config + Thymeleaf 대시보드 + API key 인증 |
+| core | 도메인 record |
+| collector | HTTP·headless 수집, 일정 파서, robots(RFC 9309), 호출 간격 제한. 기본 꺼짐 |
+| ingest | game / live_event / season_journal / user 저장. 통합 테스트 있음 |
+| ml-inference | ONNX 추론 3종. 학습된 모델이 없어 parity 테스트 3개는 skip |
+| decision | WPA(RE24+WE), 결정적 순간 판정, 알림 정책 |
+| notify | Discord 전송과 문구 |
+| journal | Notion 시즌 일지 |
+| api | 스케줄러, 대시보드, 인증. `make dev`로 실행 |
+| python/trainer | uv 프로젝트. 승률·결정적 순간·투수 한계 학습과 ONNX 변환 |
 
-## 테스트
+## 테스트 (`make check`)
 
-~190+ unit. core + collector 검증 통과(2026-06-09). 전체 `make test` 회귀는 본 작업 마지막에 1회 실행.
+- Java 단위 316개: 통과 312, skip 4 (모델 없는 parity 3, KBO 라이브 1)
+- ingest 통합 14개 통과 (Testcontainers MongoDB)
+- trainer 35개 통과, ruff 오류 0
 
-## 막힌 것 (대부분 사용자 행동 / 운영 게이트)
+CI(`.github/workflows/ci.yml`)도 같은 세 묶음을 돌린다.
 
-1. **ONNX 모델 미학습** — 실 CSV 학습 → `winprob/clutch/pitcher.onnx` commit 필요. 현재 모든 predictor가 graceful skip. brief/push는 fallback만.
-2. **실 polling 미운영** — collector headless ↔ ingest ↔ 스케줄러 wiring 후 mongo 적재 필요 (코드 일부, 운영 미가동).
-3. **Notion 일지 미동작** — `season_journal` DB 생성 + `NOTION_API_KEY`/`DB_ID` 설정 필요(사용자 1회).
-4. **`make test-headless` 미검증** — 코드만 준비. Playwright 이미지 태그(`v1.49.0-noble`) 확인 + 컨테이너 실행 안 함.
+## 막힌 것
+
+1. **일정 데이터 출처 없음** — KBO 승인 또는 새 출처 ADR 필요. 이게 풀려야 브리핑·대시보드·일지에 새 경기가 나온다.
+2. **ONNX 모델 없음** — 학습 CSV가 필요하다. 그동안 브리핑과 대시보드는 승률 없이 나온다.
+3. **실시간 이벤트 수집 없음** — `LiveEventClutchProcessor.process`를 부르는 코드가 없어 결정적 순간 알림은 나가지 않는다.
+4. **Notion 일지** — `season_journal` DB와 키 설정 필요.
 
 ## 주차 진척
 
-| 주 | 코드 | 데이터/운영 게이트 |
+| 주 | 코드 | 데이터·운영 |
 |---|---|---|
-| W1 골격·수집 | ✅ | ✅ KBO 파싱 검증 (실 적재 운영은 polling wiring 후) |
-| W2 brief+승률ML | ✅ | ✗ ONNX 학습 |
-| W3 실시간+WPA | ✅ | ✅ 라이브 source 해소(ADR-009 개정) / 운영 ✗ |
-| W4 clutch+push | ✅ 🎯채용 최소 임계 | ✗ ride-along 5경기 |
-| W5 투수 LSTM | ✅ 스켈레톤 | ✗ 학습 |
-| W6 일지+User | ✅ (journal/user/apikey) | ✗ SportAdapter K리그 stub / Notion DB |
-| W7~W8 | 미착수 | - |
-
-## 최근 변경 (2026-06-09, push 완료)
-
-- KBO ToS 사람 확인 (자동수집 금지 없음 / 복제·재배포·상업 금지 제약 기록)
-- ADR-009 개정: `/ws/` XHR abort 제거 (일정이 `/ws/` AJAX로만 렌더)
-- `KboTeam` DOOSAN 수정, `KboScheduleParser` 실 DOM 재작성, 관련 테스트 재작성
-- `KboHeadlessLiveTest` + Makefile `test-headless` 타겟
-- 문서 4종 정리 (SPEC/STATE/WORKFLOW 신설 + HANDOFF 재정리)
-
-## 코드 점검 (2026-06-09)
-
-병렬 진단(미사용/중복/죽은설정) + 오탐 검증 수행. 결과:
-- **죽은 코드 2개 제거**: `WinProbabilityBrief.probability()`(Optional 래퍼, 미사용), `NotionProperties.pageId`(+yaml `page-id`, 미사용)
-- **보존**(오탐·예정): `DashboardRow.isFinal()`(Thymeleaf 5곳 사용), `AlertCategory` 4상수(예정 알림 어휘), `inplay.collector.polling/user-agent/rate-limit` yaml(polling wiring 시 외부화 예정)
-- **미적용 중복**(성급한 추상화 경계 — 필요 시 정리): `"Asia/Seoul"` 4곳, HTTP 타임아웃(3/5s) 3곳, 시즌시작일 `Month.MARCH,1` 2곳, 외부 client 에러처리 패턴(Discord/Notion)
+| W1 골격·수집 | 완료 | 출처 차단으로 중단 |
+| W2 브리핑·승률 | 완료 | 모델 학습 전 |
+| W3 실시간·WPA | WPA 완료, 이벤트 수집 없음 | 출처 필요 |
+| W4 결정적 순간 알림 | 판정·정책 완료 | 라벨링과 threshold 조정 전 |
+| W5 투수 한계 | 스켈레톤 | 학습 전 |
+| W6 일지·사용자 | 일지·user·API key 완료, SportAdapter 없음 | Notion DB 전 |
+| W7~W8 | 시작 전 | - |

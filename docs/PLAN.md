@@ -4,6 +4,8 @@
 > Codename: **inplay** ("in play" = 경기 진행 중. 시스템의 실시간 처리·결정적 순간 push 본질을 담음).
 > Multi-tenant 베타로 본인(한화팬) + 친구 5~10명 사용.
 
+> 초기 설계다. 데이터 출처(ADR-008·015) 등 이후 바뀐 결정은 `docs/adr/`, 현재 상태는 `STATE.md` 를 따른다.
+
 ---
 
 ## Context

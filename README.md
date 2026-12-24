@@ -1,96 +1,69 @@
-# inplay — KBO 통합 AI 동반시청 시스템
+# inplay — KBO 동반시청 도우미
 
-> **This is NOT a ticketing macro or auto-betting tool.** 본 프로젝트는 KBO 경기 시청 경험을 4단계로 자동화하는 합법 정보·예측·알림 시스템입니다.
+응원팀 기준으로 KBO 경기 전 브리핑, 결정적 순간 알림, 시즌 일지를 만드는 개인용 서버. 본인과 친구 5~10명이 쓰는 규모를 가정한다. 티켓 매크로나 베팅 도구가 아니다.
 
-## 한 줄 정의
+> **KBO 일정 수집은 중단 상태다.** 2026-12-15에 KBO 공식 사이트 robots.txt가 전체 차단으로 바뀌어 기본으로 꺼 두었다([ADR-015](docs/adr/ADR-015-kbo-source-suspended.md)). 새 데이터 출처가 정해질 때까지 앱은 이미 저장된 경기만 보여 준다.
 
-**KBO 10구단 통합 AI 동반시청.** 사용자별 응원팀 설정 후 시청 전 brief / 시청 중 결정적 순간 push / 시청 후 자동 일지 / 비시즌 다른 종목 자동 전환.
+## 구현 상태
 
-## 핵심 가치
-
-| 단계 | 무엇을 |
+| 기능 | 상태 |
 |---|---|
-| **시청 전 (Pre-game)** | 매일 아침 Discord brief — 선발 분석·승률 예측·주목 포인트 |
-| **시청 중 (In-game)** | 결정적 순간 실시간 push — "5회말 만루 위기, 류현진 87구, 지금 화면 켜라" |
-| **시청 후 (Post-game)** | Notion에 시즌 일지 자동 작성 — highlights·시즌 누적·다음 경기 미리보기 |
-| **비시즌 (11~3월)** | K리그·KBL·V리그 자동 활성화 + 한화 트레이드/FA 뉴스 자동 요약 |
+| 일정·결과 수집 (Playwright/HTTP + jsoup, robots 확인, 호출 간격 제한) | 구현됨, 출처 문제로 꺼 둠 |
+| 매일 08:00 Discord 브리핑 | 구현됨. 승률은 학습한 모델이 있어야 나온다 |
+| 웹 대시보드 (오늘 경기, 최근 7일) | 구현됨 |
+| 매일 23:30 Notion 시즌 일지 | 구현됨. Notion DB와 키 설정 필요 |
+| 결정적 순간 감지와 Discord 알림 | 판정·알림 로직만 구현됨. 실시간 이벤트 수집이 없어 호출되지 않는다 |
+| 승률(LightGBM)·결정적 순간(LightGBM)·투수 한계(LSTM) 모델 | 학습·ONNX 변환·Java 추론 코드만 있음. 학습된 모델은 아직 없다 |
+| 비시즌 다른 종목 전환, 뉴스 요약 | 예정 |
 
 ## 기술 스택
 
-- **Backend**: Java 21 LTS, Spring Boot 3.3 (MVC + virtual thread), Gradle Multi-Module 8개
-- **DB**: MongoDB 7 (timeseries collection 활용)
-- **ML/DL**: Python 학습 (PyTorch + LightGBM) → ONNX export → JVM 추론 (ONNX Runtime Java)
-- **알림**: Discord webhook
-- **인프라**: Podman compose (local-first), `.env` 기반 자동 fallback
-- **정리**: Notion API (자동 일지)
+- Java 21, Spring Boot 3.3 (MVC + virtual thread), Gradle 멀티모듈 8개
+- MongoDB 7 (timeseries 컬렉션)
+- Python(PyTorch, LightGBM) 학습 → ONNX → ONNX Runtime Java 추론
+- Thymeleaf + HTMX 대시보드, Discord webhook, Notion API
+- 빌드와 실행은 모두 Podman 컨테이너
 
-## 모델 라인업 (3개 ensemble)
+모듈 구성과 데이터 흐름은 [WORKFLOW.md](WORKFLOW.md), 기술 선택은 [SPEC.md](SPEC.md)에 있다.
 
-1. **승률 예측** (Pre-game) — LightGBM, holdout 50경기 accuracy ≥ 0.58 목표
-2. **결정적 순간 감지** (In-game) — LightGBM classifier, F1 ≥ 0.7 목표
-3. **투수 한계 예측** — LSTM, AUC ≥ 0.72 목표
+## 실행
 
-## 합법 안전선 (불변)
+Podman과 Make만 있으면 된다. 호스트에 Java나 Gradle을 설치하지 않는다.
 
-- ✅ KBO 공식 API + Statiz (공개 통계) + 네이버 스포츠 라이브 (매너 폴링)
-- ✅ robots.txt 준수, User-Agent 명시, 분당 1회 이하 (경기 중 30초)
-- ❌ 매크로 / 자동 매수 / 자동 결제 / 자동 로그인
-- ❌ 대량 데이터 재배포 / 비공개 페이지 접근
-
-## 사용 모드
-
-- **소규모 베타** (본인 + 친구 5~10명). 사용자별 응원팀·webhook·라이벌리 가중치 분리.
-- **인증**: 간단 API key (Spring Security filter). OAuth/공개 SaaS는 v2.
-
-## 시작하기 (개발자용)
-
-> **모든 빌드·테스트·실행은 podman 컨테이너 안에서 동작합니다.** Host JDK 버전(예: Java 25)과 무관하게 컨테이너 안의 JDK 21이 사용됩니다. host에 Java/Gradle 설치 불필요.
-
-### 사전 요구사항
-- Podman (`brew install podman` → `podman machine init && podman machine start`)
-- Make (macOS 기본 포함)
-
-### 1. 환경 변수
 ```bash
-cp .env.example .env
-# .env 편집해서 본인 Discord webhook URL 입력
+brew install podman && podman machine init && podman machine start   # 처음 한 번
+make setup           # git hook 켜기 (clone 마다 한 번)
+cp .env.example .env # 선택: Discord webhook, Notion 키 등을 채운다
+make mongo-up        # MongoDB
+make dev             # http://127.0.0.1:8080  (포트 변경: make dev PORT=9000)
 ```
 
-### 2. 빌드·테스트 (Make 명령)
+대시보드 기본 계정은 `dev` / `dev`이고 `.env`의 `INPLAY_DASHBOARD_USER`, `INPLAY_DASHBOARD_PASSWORD`로 바꾼다. 앱과 MongoDB 포트는 `127.0.0.1`에만 열린다.
+
+webhook이나 Notion 키를 채운 `.env`로 실행하면 정해진 시각에 실제로 전송된다. 끄려면 `INPLAY_BRIEF_SCHEDULER_ENABLED=false`, `INPLAY_JOURNAL_SCHEDULER_ENABLED=false`를 넣는다.
+
+## 테스트
+
 ```bash
-make help        # 전체 명령 보기
-make compile     # 전 모듈 컴파일
-make test        # 전 모듈 테스트
-make build       # 컴파일 + 테스트
-make tasks       # gradle tasks 목록
-make shell       # 컨테이너 안 bash shell (디버깅)
+make check             # 아래 셋 전부
+make test              # Java 단위 테스트
+make test-integration  # 실제 MongoDB(Testcontainers)로 ingest 테스트
+make trainer-test      # Python lint + 테스트 (첫 실행은 PyTorch 등을 내려받는다)
 ```
 
-직접 호출 (Make 없이):
-```bash
-./scripts/podman-gradle.sh :modules:core:test
-./scripts/podman-gradle.sh build
-```
+모듈 하나만: `./scripts/podman-gradle.sh :modules:core:test`. 나머지 명령은 `make help`.
 
-### 3. MongoDB 기동
-```bash
-make mongo-up        # podman compose up -d
-make mongo-logs      # 로그 tail
-make mongo-down      # stop
-```
+의존성 캐시는 podman volume `inplay-gradle-cache`, `inplay-uv-cache`에 쌓인다.
 
-### 4. Spring Boot 실행
-```bash
-./scripts/podman-gradle.sh :modules:api:bootRun
-```
+## 합법 안전선
 
-### Gradle 캐시 위치
-컨테이너 빌드 캐시는 podman named volume `inplay-gradle-cache`에 저장 (다음 빌드 빠름). 초기화: `podman volume rm inplay-gradle-cache`.
+- robots.txt 준수, User-Agent 명시, 분당 1회 이하 요청 (경기 중 30초)
+- 매크로, 자동 구매, 자동 로그인, 비공개 페이지 접근 금지
+- 수집 데이터 재배포 금지
+- 새 외부 출처는 약관과 robots.txt를 사람이 확인하고 ADR을 쓴 뒤에만 추가
 
-## Plan 문서
+## 문서
 
-전체 설계·마일스톤·검증 게이트는 `/Users/hataeho/.claude/plans/spring-java-wild-frost.md` 참조.
+[STATE.md](STATE.md) 현재 상태 · [HANDOFF.md](HANDOFF.md) 다음 할 일 · [docs/PLAN.md](docs/PLAN.md) 초기 설계 · [docs/adr/](docs/adr/) 결정 기록
 
-## 라이선스
-
-본인 학습·포트폴리오 용도. 외부 배포 X.
+개인 학습·포트폴리오 용도이며 외부에 배포하지 않는다.

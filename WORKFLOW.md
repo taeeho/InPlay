@@ -15,7 +15,7 @@ Discord     Discord           Notion        K리그/KBL/V리그
 ## 2. 런타임 데이터 흐름
 
 ```
-[KBO /Schedule/  ── Playwright headless]
+[KBO /Schedule/  ── 중단, ADR-015]
             │
         collector  (robots gate + rate limit + UA + jsoup 파싱)
             │
@@ -60,8 +60,9 @@ python/trainer/{win_prob,clutch,pitcher_limit}/
 ## 5. 개발 워크플로우
 
 - **브랜치**: `main`에서 직접 작업 (2026-06-09~, 브랜치/worktree 안 팜).
-- **빌드**: `make compile` / `make test` / `make build` — 전부 podman 컨테이너. **host `gradle`/`gradlew` 직접 호출 금지**.
-- **실 KBO 검증**: `make test-headless` (`KBO_LIVE=1` + Playwright Chromium 이미지).
+- **빌드·검증**: `make compile` / `make test` / `make check` — 전부 podman 컨테이너. **host `gradle`/`gradlew` 직접 호출 금지**.
+- **실행**: `make mongo-up` → `make dev`.
+- **실 KBO 검증**: `make test-headless` 는 robots 차단이 풀리기 전까지 실행 금지 (ADR-015).
 - **커밋**: 메시지 사전 텍스트로 제시 → 사용자 승인 → 커밋. **`git push`는 사용자가 직접**.
 - **새 외부 source**: ToS·robots 사람 확인 → ADR 작성 → 구현 (게이트).
 - **ADR**: ≤ 300자, `docs/adr/`. 아키텍처/의존 변경은 ADR 먼저.
