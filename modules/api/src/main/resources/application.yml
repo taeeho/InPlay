@@ -53,8 +53,8 @@ inplay:
     schedule:
       # KBO 일정 주기 수집 → mongo game upsert. UA는 코드 상수(KboHeadlessScheduleSource.USER_AGENT / CollectorUserAgent.VALUE).
       enabled: ${INPLAY_COLLECTOR_SCHEDULE_ENABLED:true}
-      interval: ${INPLAY_COLLECTOR_SCHEDULE_INTERVAL:5m}
-      initial-delay: ${INPLAY_COLLECTOR_SCHEDULE_INITIAL_DELAY:10s}
+      interval: ${INPLAY_COLLECTOR_SCHEDULE_INTERVAL:PT5M}
+      initial-delay: ${INPLAY_COLLECTOR_SCHEDULE_INITIAL_DELAY:PT10S}
       window-days: ${INPLAY_COLLECTOR_SCHEDULE_WINDOW_DAYS:7}
     # W3 라이브 이벤트 polling(30s)·비시즌 뉴스 수집은 미구현 — 별도 config 로 추가 예정.
   ml:
