@@ -1,7 +1,7 @@
 # inplay — convenience commands. All builds run inside podman so host JDK
 # version (Java 25 in dev) does not interfere with the pinned JDK 21.
 
-.PHONY: help build test test-headless clean shell tasks compile mongo-up mongo-down mongo-logs
+.PHONY: help build test test-integration test-headless clean shell tasks compile mongo-up mongo-down mongo-logs
 
 GRADLE_IMAGE := docker.io/gradle:8.10-jdk21
 # ADR-009 headless 라이브 테스트 전용 — Chromium 포함. Playwright Java 버전(1.49.0)과 태그 일치 필요.
@@ -11,6 +11,7 @@ GRADLE_RUN   := podman run --rm \
                   -v $(PWD):/app \
                   -v $(GRADLE_CACHE):/home/gradle/.gradle \
                   -w /app $(GRADLE_IMAGE)
+PODMAN_SOCK   = $(patsubst unix://%,%,$(shell podman info --format '{{.Host.RemoteSocket.Path}}'))
 COMPOSE_FILE := infra/compose/podman-compose.yml
 
 help:
@@ -18,6 +19,7 @@ help:
 	@echo "  make build        — gradle build (compile + test all modules)"
 	@echo "  make compile      — compile all modules only"
 	@echo "  make test         — run all tests"
+	@echo "  make test-integration — run ingest tests against a real MongoDB (Testcontainers)"
 	@echo "  make test-headless — run KBO live headless test (Playwright Chromium image, real fetch)"
 	@echo "  make tasks        — list gradle tasks"
 	@echo "  make clean        — gradle clean"
@@ -34,6 +36,19 @@ compile:
 
 test:
 	$(GRADLE_RUN) ./gradlew test
+
+# Testcontainers 가 podman VM 소켓으로 mongo 를 형제 컨테이너로 띄운다.
+# 컨테이너 정리는 @Container 가 하므로 Ryuk 는 끈다.
+test-integration:
+	podman run --rm \
+	  -v $(PWD):/app \
+	  -v $(GRADLE_CACHE):/home/gradle/.gradle \
+	  -v $(PODMAN_SOCK):/var/run/docker.sock \
+	  --security-opt label=disable --user 0 \
+	  -e GRADLE_USER_HOME=/home/gradle/.gradle \
+	  -e TESTCONTAINERS_RYUK_DISABLED=true \
+	  -e TESTCONTAINERS_HOST_OVERRIDE=host.containers.internal \
+	  -w /app $(GRADLE_IMAGE) ./gradlew :modules:ingest:integrationTest
 
 # ADR-009 실 KBO fetch 검증. Chromium 포함 이미지에서 KBO_LIVE=1 로 KboHeadlessLiveTest 만 실행.
 # GRADLE_USER_HOME 으로 캐시 볼륨 공유. 폴링 1회, 수집 데이터 미커밋.
