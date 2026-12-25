@@ -11,6 +11,7 @@ import com.inplay.core.domain.id.GameId;
 import com.inplay.core.domain.team.KboTeam;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -127,10 +128,10 @@ class GameRepositoryIT {
         var otherDay = day.plusDays(1);
         service.upsertAll(List.of(
                 scheduled("20260512LGHH0", day),
-                scheduled("20260513LGHH0", otherDay)));
+                scheduled("20260513LGHH0", otherDay)), Set.of());
 
-        service.upsertAll(List.of(scheduled("20260512LGHH1", day), scheduled("20260512LGHH2", day)));
-        service.upsertAll(List.of(game("20260512LGHH1", day), game("20260512LGHH2", day)));
+        service.upsertAll(List.of(scheduled("20260512LGHH1", day), scheduled("20260512LGHH2", day)), Set.of());
+        service.upsertAll(List.of(game("20260512LGHH1", day), game("20260512LGHH2", day)), Set.of());
 
         assertThat(repository.findByDateBetween(day, day))
                 .extracting(GameDocument::gameId, GameDocument::status)
@@ -143,11 +144,35 @@ class GameRepositoryIT {
     void finalGameMissingFromBatchIsKept() {
         var service = new GameIngestService(repository);
         var day = LocalDate.of(2026, 5, 12);
-        service.upsertAll(List.of(game("20260512LGHH1", day)));
+        service.upsertAll(List.of(game("20260512LGHH1", day)), Set.of());
 
-        service.upsertAll(List.of(scheduled("20260512LGHH2", day)));
+        service.upsertAll(List.of(scheduled("20260512LGHH2", day)), Set.of());
 
         assertThat(repository.findByDateBetween(day, day)).hasSize(2);
+    }
+
+    @Test
+    void scheduledGameMissingFromIncompleteDateIsKept() {
+        var service = new GameIngestService(repository);
+        var day = LocalDate.of(2026, 5, 12);
+        var otherDay = day.plusDays(1);
+        service.upsertAll(List.of(
+                scheduled("20260512LGHH1", day),
+                scheduled("20260512LGHH2", day),
+                scheduled("20260513LGHH0", otherDay)), Set.of());
+
+        // day 는 1차전 행을 읽지 못한 부분 수집, otherDay 는 전부 읽힌 더블헤더 편성
+        service.upsertAll(List.of(
+                scheduled("20260512LGHH2", day),
+                scheduled("20260513LGHH1", otherDay),
+                scheduled("20260513LGHH2", otherDay)), Set.of(day));
+
+        assertThat(repository.findByDateBetween(day, day))
+                .extracting(GameDocument::gameId)
+                .containsExactlyInAnyOrder("20260512LGHH1", "20260512LGHH2");
+        assertThat(repository.findByDateBetween(otherDay, otherDay))
+                .extracting(GameDocument::gameId)
+                .containsExactlyInAnyOrder("20260513LGHH1", "20260513LGHH2");
     }
 
     private static Game scheduled(String id, LocalDate date) {

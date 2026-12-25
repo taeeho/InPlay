@@ -62,7 +62,7 @@ class KboHttpScheduleSourceTest {
                 (url, ua) -> true,
                 new PollingRateLimiter(Clock.fixed(LocalDate.of(2026, 5, 12).atStartOfDay().toInstant(ZoneOffset.UTC), ZoneOffset.UTC)));
 
-        List<com.inplay.core.domain.game.Game> games = service.fetchSchedule(FROM, TO);
+        List<com.inplay.core.domain.game.Game> games = service.fetchSchedule(FROM, TO).games();
         assertThat(games).hasSize(1);
         assertThat(games.get(0).id().value()).isEqualTo("20260512HHLG0");
         f.server().verify();
@@ -99,9 +99,9 @@ class KboHttpScheduleSourceTest {
 
         var service = newService(f.client(), (url, ua) -> true, limiter);
 
-        assertThat(service.fetchSchedule(FROM, TO)).hasSize(1);
+        assertThat(service.fetchSchedule(FROM, TO).games()).hasSize(1);
         nowRef.set(nowRef.get().plus(java.time.Duration.ofSeconds(30)));
-        assertThat(service.fetchSchedule(FROM, TO)).isEmpty();
+        assertThat(service.fetchSchedule(FROM, TO).games()).isEmpty();
         f.server().verify();
     }
 

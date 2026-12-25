@@ -10,6 +10,7 @@ import com.inplay.core.domain.team.KboTeam;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -71,7 +72,7 @@ class GameIngestServiceTest {
 
         int n = service.upsertAll(List.of(
                 game("g1", 0, 0, GameStatus.SCHEDULED),
-                game("g2", 0, 0, GameStatus.SCHEDULED)));
+                game("g2", 0, 0, GameStatus.SCHEDULED)), Set.of());
         assertThat(n).isEqualTo(2);
         Mockito.verify(repository, Mockito.times(2)).save(Mockito.any(GameDocument.class));
     }
@@ -79,7 +80,7 @@ class GameIngestServiceTest {
     @Test
     void emptyListReturnsZero() {
         var service = new GameIngestService(repository);
-        assertThat(service.upsertAll(List.of())).isZero();
+        assertThat(service.upsertAll(List.of(), Set.of())).isZero();
         Mockito.verifyNoInteractions(repository);
     }
 }

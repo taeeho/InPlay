@@ -56,7 +56,7 @@ class KboHeadlessScheduleSourceTest {
         var source = new KboHeadlessScheduleSource(
                 renderer, SCHEDULE_URL, new KboScheduleParser(), (u, ua) -> true, fixedRateLimiter());
 
-        List<Game> games = source.fetchSchedule(FROM, TO);
+        List<Game> games = source.fetchSchedule(FROM, TO).games();
         assertThat(games).hasSize(1);
         assertThat(games.get(0).id().value()).isEqualTo("20260512HHLG0");
 
@@ -99,9 +99,9 @@ class KboHeadlessScheduleSourceTest {
         var source = new KboHeadlessScheduleSource(
                 renderer, SCHEDULE_URL, new KboScheduleParser(), (u, ua) -> true, limiter);
 
-        assertThat(source.fetchSchedule(FROM, TO)).hasSize(1);
+        assertThat(source.fetchSchedule(FROM, TO).games()).hasSize(1);
         now.set(now.get().plus(Duration.ofSeconds(30)));
-        assertThat(source.fetchSchedule(FROM, TO)).isEmpty();
+        assertThat(source.fetchSchedule(FROM, TO).games()).isEmpty();
     }
 
     @Test

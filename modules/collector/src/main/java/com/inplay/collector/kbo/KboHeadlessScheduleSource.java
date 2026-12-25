@@ -4,7 +4,6 @@ import com.inplay.collector.headless.PageRenderer;
 import com.inplay.collector.ratelimit.PollingMode;
 import com.inplay.collector.ratelimit.PollingRateLimiter;
 import com.inplay.collector.robots.RobotsGuard;
-import com.inplay.core.domain.game.Game;
 import java.net.URI;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -50,7 +49,7 @@ public final class KboHeadlessScheduleSource implements ScheduleSource {
     }
 
     @Override
-    public List<Game> fetchSchedule(LocalDate from, LocalDate to) {
+    public ScheduleBatch fetchSchedule(LocalDate from, LocalDate to) {
         Objects.requireNonNull(from, "from required");
         Objects.requireNonNull(to, "to required");
         if (to.isBefore(from)) {
@@ -58,7 +57,7 @@ public final class KboHeadlessScheduleSource implements ScheduleSource {
         }
         robotsGuard.enforce(scheduleUrl, USER_AGENT);
         if (!rateLimiter.tryAcquire(RATE_LIMIT_KEY, PollingMode.NORMAL)) {
-            return List.of();
+            return ScheduleBatch.empty();
         }
         PageRenderer.RenderOptions options = new PageRenderer.RenderOptions(
                 USER_AGENT,

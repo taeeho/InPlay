@@ -1,11 +1,10 @@
 package com.inplay.api.collector;
 
+import com.inplay.collector.kbo.ScheduleBatch;
 import com.inplay.collector.kbo.ScheduleSource;
-import com.inplay.core.domain.game.Game;
 import com.inplay.ingest.game.GameIngestService;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,12 +40,12 @@ public class ScheduleCollectorService {
     }
 
     int collect(LocalDate from, LocalDate to) {
-        List<Game> games = source.fetchSchedule(from, to);
-        if (games.isEmpty()) {
+        ScheduleBatch batch = source.fetchSchedule(from, to);
+        if (batch.games().isEmpty()) {
             log.info("schedule collect window={}..{} returned no games", from, to);
             return 0;
         }
-        int upserted = ingestService.upsertAll(games);
+        int upserted = ingestService.upsertAll(batch.games(), batch.incompleteDates());
         log.info("schedule collect upserted={} window={}..{}", upserted, from, to);
         return upserted;
     }

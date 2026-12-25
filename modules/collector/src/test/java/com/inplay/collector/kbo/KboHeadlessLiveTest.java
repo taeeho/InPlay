@@ -46,7 +46,7 @@ class KboHeadlessLiveTest {
                     robots,
                     new PollingRateLimiter(Clock.systemUTC()));
 
-            List<Game> games = source.fetchSchedule(today.withDayOfMonth(1), today);
+            List<Game> games = source.fetchSchedule(today.withDayOfMonth(1), today).games();
 
             assertThat(games).isNotEmpty();
             assertThat(games).allSatisfy(g -> {

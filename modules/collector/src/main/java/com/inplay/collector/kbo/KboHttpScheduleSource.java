@@ -4,9 +4,7 @@ import com.inplay.collector.http.CollectorUserAgent;
 import com.inplay.collector.ratelimit.PollingMode;
 import com.inplay.collector.ratelimit.PollingRateLimiter;
 import com.inplay.collector.robots.RobotsGuard;
-import com.inplay.core.domain.game.Game;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Objects;
 
 public final class KboHttpScheduleSource implements ScheduleSource {
@@ -30,11 +28,11 @@ public final class KboHttpScheduleSource implements ScheduleSource {
     }
 
     @Override
-    public List<Game> fetchSchedule(LocalDate from, LocalDate to) {
+    public ScheduleBatch fetchSchedule(LocalDate from, LocalDate to) {
         var url = client.buildUrl(from, to);
         robotsGuard.enforce(url, CollectorUserAgent.VALUE);
         if (!rateLimiter.tryAcquire(RATE_LIMIT_KEY, PollingMode.NORMAL)) {
-            return List.of();
+            return ScheduleBatch.empty();
         }
         String html = client.fetchScheduleHtml(from, to);
         return parser.parse(html, from, to);

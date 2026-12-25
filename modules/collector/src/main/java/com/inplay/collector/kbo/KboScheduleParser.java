@@ -11,8 +11,10 @@ import java.time.MonthDay;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
@@ -75,13 +77,14 @@ public final class KboScheduleParser {
     private static final Pattern GAME_ID = Pattern.compile("gameId=([0-9A-Za-z]+)");
 
     /** @return {@code [from, to]} 안의 경기만. */
-    public List<Game> parse(String html, LocalDate from, LocalDate to) {
+    public ScheduleBatch parse(String html, LocalDate from, LocalDate to) {
         if (html == null || html.isBlank()) {
-            return List.of();
+            return ScheduleBatch.empty();
         }
         Document doc = Jsoup.parse(html);
         List<ParsedRow> rows = new ArrayList<>();
         List<String> unknownMatchups = new ArrayList<>();
+        Set<LocalDate> incompleteDates = new HashSet<>();
         LocalDate carriedDate = null;
         for (Element row : doc.select("#tblScheduleList tbody tr")) {
             Element dayCell = row.selectFirst("td.day");
@@ -101,12 +104,14 @@ public final class KboScheduleParser {
                     .map(e -> e.text().trim())
                     .toList();
             if (teamNames.size() < 2) {
+                incompleteDates.add(carriedDate);
                 continue;
             }
             TeamRef away = TEAMS.get(teamNames.get(0));
             TeamRef home = TEAMS.get(teamNames.get(1));
             if (away == null || home == null) {
                 unknownMatchups.add(teamNames.get(0) + " vs " + teamNames.get(1));
+                incompleteDates.add(carriedDate);
                 continue;
             }
             rows.add(parseRow(row, play, carriedDate, away, home));
@@ -114,7 +119,8 @@ public final class KboScheduleParser {
         if (!unknownMatchups.isEmpty()) {
             log.warn("모르는 팀명이라 버린 일정 {}건: {}", unknownMatchups.size(), unknownMatchups);
         }
-        return toGames(rows);
+        List<Game> games = toGames(rows, incompleteDates);
+        return new ScheduleBatch(games, incompleteDates);
     }
 
     private static LocalDate resolveDate(String text, int firstYear, int lastYear) {
@@ -133,7 +139,7 @@ public final class KboScheduleParser {
     }
 
     /** 더블헤더는 같은 대진이 2행이라, 전체 행을 모은 뒤에야 합성 순번을 정할 수 있다. */
-    private static List<Game> toGames(List<ParsedRow> rows) {
+    private static List<Game> toGames(List<ParsedRow> rows, Set<LocalDate> incompleteDates) {
         Map<String, Integer> total = new HashMap<>();
         for (ParsedRow row : rows) {
             total.merge(row.idPrefix(), 1, Integer::sum);
@@ -147,6 +153,7 @@ public final class KboScheduleParser {
                     : row.idPrefix() + (total.get(row.idPrefix()) > 1 ? nth : 0);
             if (row.score() == null) {
                 log.warn("점수를 읽지 못해 버린 경기: {}", gameId);
+                incompleteDates.add(row.date());
                 continue;
             }
             games.add(new Game(new GameId(gameId), row.date(),

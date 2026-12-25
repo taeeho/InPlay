@@ -32,7 +32,7 @@ class KboScheduleParserTest {
                   </tr>
                 </tbody></table>
                 """;
-        List<Game> games = parser.parse(html, FROM, TO);
+        List<Game> games = parser.parse(html, FROM, TO).games();
         assertThat(games).hasSize(1);
         Game g = games.get(0);
         assertThat(g.id().value()).isEqualTo("20260602HHOB0");
@@ -59,7 +59,7 @@ class KboScheduleParserTest {
                   </tr>
                 </tbody></table>
                 """;
-        List<Game> games = parser.parse(html, FROM, TO);
+        List<Game> games = parser.parse(html, FROM, TO).games();
         assertThat(games).hasSize(2);
         // 2번째 행은 td.day 없음 → 직전 날짜 carry
         assertThat(games.get(1).date()).isEqualTo(LocalDate.of(2026, 6, 2));
@@ -78,7 +78,7 @@ class KboScheduleParserTest {
                   </tr>
                 </tbody></table>
                 """;
-        List<Game> games = parser.parse(html, FROM, TO);
+        List<Game> games = parser.parse(html, FROM, TO).games();
         assertThat(games).hasSize(1);
         assertThat(games.get(0).status()).isEqualTo(GameStatus.FINAL);
         assertThat(games.get(0).score().home()).isEqualTo(3);
@@ -99,7 +99,7 @@ class KboScheduleParserTest {
                   </tr>
                 </tbody></table>
                 """;
-        List<Game> games = parser.parse(html, FROM, TO);
+        List<Game> games = parser.parse(html, FROM, TO).games();
         assertThat(games).hasSize(1);
         Game g = games.get(0);
         assertThat(g.status()).isEqualTo(GameStatus.SCHEDULED);
@@ -112,8 +112,8 @@ class KboScheduleParserTest {
 
     @Test
     void emptyOrNullHtmlReturnsEmpty() {
-        assertThat(parser.parse("", FROM, TO)).isEmpty();
-        assertThat(parser.parse(null, FROM, TO)).isEmpty();
+        assertThat(parser.parse("", FROM, TO).games()).isEmpty();
+        assertThat(parser.parse(null, FROM, TO).games()).isEmpty();
     }
 
     @Test
@@ -128,7 +128,7 @@ class KboScheduleParserTest {
                   </tr>
                 </tbody></table>
                 """;
-        assertThat(parser.parse(html, FROM, TO)).isEmpty();
+        assertThat(parser.parse(html, FROM, TO).games()).isEmpty();
         assertThat(output).contains("1건").contains("한화 vs 알수없음");
     }
 
@@ -144,8 +144,8 @@ class KboScheduleParserTest {
                 </tbody></table>
                 """;
 
-        assertThat(parser.parse(html, LocalDate.of(2026, 12, 17), LocalDate.of(2026, 12, 31))).isEmpty();
-        assertThat(parser.parse(html, LocalDate.of(2027, 3, 15), LocalDate.of(2027, 3, 25)))
+        assertThat(parser.parse(html, LocalDate.of(2026, 12, 17), LocalDate.of(2026, 12, 31)).games()).isEmpty();
+        assertThat(parser.parse(html, LocalDate.of(2027, 3, 15), LocalDate.of(2027, 3, 25)).games())
                 .extracting(Game::date).containsExactly(LocalDate.of(2027, 3, 20));
     }
 
@@ -164,7 +164,7 @@ class KboScheduleParserTest {
                 </tbody></table>
                 """;
 
-        assertThat(parser.parse(html, FROM, TO)).extracting(Game::homeTeam).containsExactly(KboTeam.NC);
+        assertThat(parser.parse(html, FROM, TO).games()).extracting(Game::homeTeam).containsExactly(KboTeam.NC);
     }
 
     @Test
@@ -180,7 +180,7 @@ class KboScheduleParserTest {
                 </tbody></table>
                 """;
 
-        assertThat(parser.parse(html, FROM, TO)).extracting(g -> g.id().value())
+        assertThat(parser.parse(html, FROM, TO).games()).extracting(g -> g.id().value())
                 .containsExactly("20260605SSNC1", "20260605SSNC2", "20260605HHLG0");
     }
 
@@ -197,7 +197,7 @@ class KboScheduleParserTest {
                 </tbody></table>
                 """;
 
-        assertThat(parser.parse(html, FROM, TO)).extracting(g -> g.id().value())
+        assertThat(parser.parse(html, FROM, TO).games()).extracting(g -> g.id().value())
                 .containsExactly("20260605SSNC1", "20260605SSNC2");
     }
 
@@ -214,7 +214,7 @@ class KboScheduleParserTest {
                 </tbody></table>
                 """;
 
-        assertThat(parser.parse(html, FROM, TO)).extracting(Game::status)
+        assertThat(parser.parse(html, FROM, TO).games()).extracting(Game::status)
                 .containsExactly(GameStatus.CANCELED);
     }
 
@@ -230,6 +230,39 @@ class KboScheduleParserTest {
                 </tbody></table>
                 """;
 
-        assertThat(parser.parse(html, FROM, TO)).extracting(Game::homeTeam).containsExactly(KboTeam.LG);
+        assertThat(parser.parse(html, FROM, TO).games()).extracting(Game::homeTeam).containsExactly(KboTeam.LG);
+    }
+
+    @Test
+    void datesWithDroppedRowsAreReportedIncomplete() {
+        // 06.05 더블헤더 1차전 점수 불명, 06.06 모르는 팀, 06.07 팀 칸 부족. 06.09 는 전부 읽힌 날
+        String html = """
+                <table id="tblScheduleList"><tbody>
+                  <tr>
+                    <td class="day" rowspan="2">06.05(금)</td>
+                    <td class="play"><span>삼성</span><em><span class="win">?</span><span>vs</span><span class="lose">1</span></em><span>NC</span></td>
+                  </tr>
+                  <tr><td class="play"><span>삼성</span><em><span>vs</span></em><span>NC</span></td></tr>
+                  <tr>
+                    <td class="day">06.06(토)</td>
+                    <td class="play"><span>한화</span><em><span>vs</span></em><span>알수없음</span></td>
+                  </tr>
+                  <tr>
+                    <td class="day">06.07(일)</td>
+                    <td class="play"><span>한화</span></td>
+                  </tr>
+                  <tr>
+                    <td class="day">06.09(화)</td>
+                    <td class="play"><span>한화</span><em><span>vs</span></em><span>LG</span></td>
+                  </tr>
+                </tbody></table>
+                """;
+
+        ScheduleBatch batch = parser.parse(html, FROM, TO);
+
+        assertThat(batch.games()).extracting(g -> g.id().value())
+                .containsExactly("20260605SSNC2", "20260609HHLG0");
+        assertThat(batch.incompleteDates()).containsExactlyInAnyOrder(
+                LocalDate.of(2026, 6, 5), LocalDate.of(2026, 6, 6), LocalDate.of(2026, 6, 7));
     }
 }
