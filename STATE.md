@@ -22,8 +22,8 @@ W6까지 코드가 있고 빌드·테스트·실행이 된다. **KBO robots.txt 
 
 ## 테스트 (`make check`)
 
-- Java 단위 316개: 통과 312, skip 4 (모델 없는 parity 3, KBO 라이브 1)
-- ingest 통합 14개 통과 (Testcontainers MongoDB)
+- Java 단위 318개: 통과 314, skip 4 (모델 없는 parity 3, KBO 라이브 1)
+- ingest 통합 15개 통과 (Testcontainers MongoDB)
 - trainer 35개 통과, ruff 오류 0
 
 CI(`.github/workflows/ci.yml`)도 같은 세 묶음을 돌린다.
