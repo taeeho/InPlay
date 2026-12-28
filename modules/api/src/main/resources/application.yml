@@ -31,7 +31,7 @@ management:
 
 inplay:
   default-user:
-    name: ${INPLAY_DEFAULT_USER_NAME:taeeho}
+    name: ${INPLAY_DEFAULT_USER_NAME:demo}
     team: ${INPLAY_DEFAULT_USER_TEAM:HH}
     timezone: ${INPLAY_DEFAULT_USER_TIMEZONE:Asia/Seoul}
     mute-window:

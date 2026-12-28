@@ -1,8 +1,8 @@
 # ADR-008 source survey notes (사람 확인)
 
 - Date: 2026-05-19
-- UA used: `inplay/0.1 (+contact: ai@ccfm.co.kr)`
-- 사람 확인자: 사용자(@taeeho) + Claude Code(자동 fetch). 결과 사용자 승인.
+- UA used: `inplay/0.1`
+- 사람 확인자: 사용자 + Claude Code(자동 fetch). 결과 사용자 승인.
 
 ## Statiz (`www.statiz.co.kr`)
 robots.txt (excerpt):

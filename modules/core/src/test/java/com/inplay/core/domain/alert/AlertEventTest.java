@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class AlertEventTest {
 
-    private static final UserId USER = new UserId("u_taeeho");
+    private static final UserId USER = new UserId("u_demo");
     private static final GameId GAME = new GameId("20260512HHLG");
     private static final Instant TS = Instant.parse("2026-05-12T10:34:21Z");
 

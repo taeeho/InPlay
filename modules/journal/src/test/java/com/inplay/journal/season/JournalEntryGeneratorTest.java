@@ -23,7 +23,7 @@ class JournalEntryGeneratorTest {
     @Test
     void homeMyTeamWin() {
         Optional<SeasonJournalEntry> e =
-                generator.generate(game(KboTeam.HH, KboTeam.LG, 5, 3, GameStatus.FINAL), KboTeam.HH, "taeeho");
+                generator.generate(game(KboTeam.HH, KboTeam.LG, 5, 3, GameStatus.FINAL), KboTeam.HH, "demo");
 
         assertThat(e).isPresent();
         assertThat(e.get().outcome()).isEqualTo(JournalOutcome.WIN);
@@ -34,7 +34,7 @@ class JournalEntryGeneratorTest {
     @Test
     void awayMyTeamWin() {
         Optional<SeasonJournalEntry> e =
-                generator.generate(game(KboTeam.LG, KboTeam.HH, 3, 5, GameStatus.FINAL), KboTeam.HH, "taeeho");
+                generator.generate(game(KboTeam.LG, KboTeam.HH, 3, 5, GameStatus.FINAL), KboTeam.HH, "demo");
 
         assertThat(e.get().outcome()).isEqualTo(JournalOutcome.WIN);
     }
@@ -42,7 +42,7 @@ class JournalEntryGeneratorTest {
     @Test
     void myTeamLoss() {
         Optional<SeasonJournalEntry> e =
-                generator.generate(game(KboTeam.HH, KboTeam.LG, 2, 7, GameStatus.FINAL), KboTeam.HH, "taeeho");
+                generator.generate(game(KboTeam.HH, KboTeam.LG, 2, 7, GameStatus.FINAL), KboTeam.HH, "demo");
 
         assertThat(e.get().outcome()).isEqualTo(JournalOutcome.LOSS);
     }
@@ -50,20 +50,20 @@ class JournalEntryGeneratorTest {
     @Test
     void drawWhenTied() {
         Optional<SeasonJournalEntry> e =
-                generator.generate(game(KboTeam.HH, KboTeam.LG, 4, 4, GameStatus.FINAL), KboTeam.HH, "taeeho");
+                generator.generate(game(KboTeam.HH, KboTeam.LG, 4, 4, GameStatus.FINAL), KboTeam.HH, "demo");
 
         assertThat(e.get().outcome()).isEqualTo(JournalOutcome.DRAW);
     }
 
     @Test
     void emptyWhenNotFinal() {
-        assertThat(generator.generate(game(KboTeam.HH, KboTeam.LG, 0, 0, GameStatus.LIVE), KboTeam.HH, "taeeho"))
+        assertThat(generator.generate(game(KboTeam.HH, KboTeam.LG, 0, 0, GameStatus.LIVE), KboTeam.HH, "demo"))
                 .isEmpty();
     }
 
     @Test
     void emptyWhenMyTeamAbsent() {
-        assertThat(generator.generate(game(KboTeam.KIA, KboTeam.SSG, 1, 0, GameStatus.FINAL), KboTeam.HH, "taeeho"))
+        assertThat(generator.generate(game(KboTeam.KIA, KboTeam.SSG, 1, 0, GameStatus.FINAL), KboTeam.HH, "demo"))
                 .isEmpty();
     }
 }

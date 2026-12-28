@@ -12,7 +12,7 @@ if [ -n "${CODEX_SANDBOX:-}${CODEX_THREAD_ID:-}${CODEX_CI:-}" ]; then
   exit 1
 fi
 
-OK_EMAIL="219957865+taeeho@users.noreply.github.com"
+source "$(dirname "$0")/identity.sh" || exit 1
 AI='^[[:space:]]*(co-authored-by:.*|(🤖[[:space:]]*)?generated (with|by) \[?)(claude|anthropic|codex|chatgpt|gpt|openai|gemini)|🤖[[:space:]]*generated'
 # 형태만으로 확실한 비밀값. 키움·Discord·Wallga 변수와 키움 JSON(appkey, secretkey)은 값에 숫자가 있어야 한다
 # (your_app_key_here 같은 예시 제외).

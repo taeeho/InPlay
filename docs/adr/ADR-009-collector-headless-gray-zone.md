@@ -8,7 +8,7 @@
 
 ## Decision
 Playwright(Java) 사용. 조건:
-- 브라우저 UA: `Mozilla/5.0 ... inplay-headless/0.1 (+contact: ai@ccfm.co.kr)` — 정체 명시.
+- 브라우저 UA: `Mozilla/5.0 ... inplay-headless/0.1` — 정체 명시.
 - 폴링: 분당 1회 / 경기 중 30초 (ADR-005 유지).
 - robots disallow path(`/ws/` 등)는 크롤러가 **직접·독립적으로 navigate/fetch 금지**. 단 페이지 렌더링이 자동 트리거하는 `/ws/` XHR은 사람 브라우저와 동일하게 허용(`route.abort()` 안 함) — robots는 크롤러의 직접 path 탐색을 규율하지 브라우저 종속 리소스 로딩까지 막지 않는다는 해석.
 - 베타 5~10명 한정. 수집 데이터 재배포 X.

@@ -2,7 +2,7 @@
 # commit-msg (개인 repo 표준 v2) — AI 흔적 trailer 와 사용자 noreply 가 아닌 author/committer 를 막는다.
 # 저장소에는 사람 계정만 남긴다 (글로벌 CLAUDE.md §8). --no-verify 로 우회하지 않는다.
 export LC_ALL=C   # 깨진 바이트가 섞인 메시지에서도 sed·grep 이 멈추지 않게
-OK_EMAIL="219957865+taeeho@users.noreply.github.com"
+source "$(dirname "$0")/identity.sh" || exit 1
 # 줄 머리의 trailer·footer 만 본다 — 본문에서 'Co-authored-by: Claude' 를 언급하는 것은 막지 않는다. pre-push 와 같은 식.
 AI='^[[:space:]]*(co-authored-by:.*|(🤖[[:space:]]*)?generated (with|by) \[?)(claude|anthropic|codex|chatgpt|gpt|openai|gemini)|🤖[[:space:]]*generated'
 
@@ -16,7 +16,7 @@ for who in AUTHOR COMMITTER; do
   case "$ident" in
     *"<$OK_EMAIL>"*) ;;
     *) echo "[commit-msg] $who 가 사용자 noreply 가 아니다: ${ident%%>*}>" >&2
-       echo "  git config user.name taeeho && git config user.email $OK_EMAIL" >&2
+       echo "  저장소의 user.email과 작성자·커미터 설정을 확인하라." >&2
        exit 1 ;;
   esac
 done

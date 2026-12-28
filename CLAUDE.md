@@ -16,5 +16,4 @@
 
 ## Claude 전용 참고
 - 전체 plan(초기 설계): `docs/PLAN.md`. 이후 바뀐 결정은 `docs/adr/`, 현재 상태는 `STATE.md`
-- 메모리: `/Users/hataeho/.claude/projects/-Users-hataeho/memory/project_inplay.md`
 - Codex 호출 시 프로젝트 루트에서 `codex exec` (AGENTS.md 자동 로드). 모듈 단위 작업은 `codex --cd modules/<module>`.

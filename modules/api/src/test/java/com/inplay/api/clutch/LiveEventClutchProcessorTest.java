@@ -66,7 +66,7 @@ class LiveEventClutchProcessorTest {
     }
 
     private DefaultUserProperties user(URI webhook) {
-        return new DefaultUserProperties("taeeho", KboTeam.HH, "Asia/Seoul", webhook, null,
+        return new DefaultUserProperties("demo", KboTeam.HH, "Asia/Seoul", webhook, null,
                 Map.of(KboTeam.LG, 1.3));
     }
 

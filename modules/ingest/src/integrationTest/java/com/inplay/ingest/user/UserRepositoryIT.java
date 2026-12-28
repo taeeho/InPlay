@@ -60,8 +60,8 @@ class UserRepositoryIT {
 
     @Test
     void saveAndFindByUserId() {
-        repository.save(UserMapper.toDocument(user("u_taeeho", "a".repeat(64))));
-        var found = repository.findByUserId("u_taeeho");
+        repository.save(UserMapper.toDocument(user("u_demo", "a".repeat(64))));
+        var found = repository.findByUserId("u_demo");
         assertThat(found).isPresent();
         assertThat(found.get().myTeam()).isEqualTo("HH");
     }
@@ -77,9 +77,9 @@ class UserRepositoryIT {
 
     @Test
     void uniqueUserIdEnforced() {
-        repository.save(UserMapper.toDocument(user("u_taeeho", "a".repeat(64))));
+        repository.save(UserMapper.toDocument(user("u_demo", "a".repeat(64))));
         assertThatThrownBy(() ->
-                repository.save(UserMapper.toDocument(user("u_taeeho", "b".repeat(64)))))
+                repository.save(UserMapper.toDocument(user("u_demo", "b".repeat(64)))))
                 .isInstanceOf(DuplicateKeyException.class);
     }
 

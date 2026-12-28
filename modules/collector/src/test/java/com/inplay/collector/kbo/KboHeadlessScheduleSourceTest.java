@@ -63,7 +63,7 @@ class KboHeadlessScheduleSourceTest {
         assertThat(capturedUrl.get()).isEqualTo(SCHEDULE_URL);
         assertThat(capturedOpts.get().userAgent())
                 .contains("inplay-headless/0.1")
-                .contains("ai@ccfm.co.kr");
+                .doesNotContain("@");
         // ADR-009(2026-06-09 개정): /ws/ XHR abort 제거 — 일정이 /ws/ AJAX로만 렌더됨
         assertThat(capturedOpts.get().abortPatterns()).isEmpty();
         assertThat(capturedOpts.get().waitForSelector()).isEqualTo("#tblScheduleList tr");

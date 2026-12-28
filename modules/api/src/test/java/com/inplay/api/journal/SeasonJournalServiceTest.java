@@ -38,7 +38,7 @@ class SeasonJournalServiceTest {
     private final JournalEntryGenerator generator = new JournalEntryGenerator();
 
     private DefaultUserProperties user() {
-        return new DefaultUserProperties("taeeho", KboTeam.HH, "Asia/Seoul", null, null, Map.of());
+        return new DefaultUserProperties("demo", KboTeam.HH, "Asia/Seoul", null, null, Map.of());
     }
 
     private NotionProperties notionProps(String apiKey, String dbId) {
@@ -56,7 +56,7 @@ class SeasonJournalServiceTest {
     @Test
     void writesNotionPageAndMarkerForMyTeamFinalGame() {
         when(gameRepo.findByDateBetween(DATE.minusDays(3), DATE)).thenReturn(List.of(finalGame("g1", "HH", "LG", 5, 3)));
-        when(journalRepo.existsByUserIdAndSeasonAndGameId("taeeho", 2026, "g1")).thenReturn(false);
+        when(journalRepo.existsByUserIdAndSeasonAndGameId("demo", 2026, "g1")).thenReturn(false);
         when(notion.createPage(anyMap())).thenReturn(true);
 
         int written = service(notionProps("key", "db")).writeRecentJournals();
@@ -69,7 +69,7 @@ class SeasonJournalServiceTest {
     @Test
     void skipsWhenAlreadyRecorded() {
         when(gameRepo.findByDateBetween(DATE.minusDays(3), DATE)).thenReturn(List.of(finalGame("g1", "HH", "LG", 5, 3)));
-        when(journalRepo.existsByUserIdAndSeasonAndGameId("taeeho", 2026, "g1")).thenReturn(true);
+        when(journalRepo.existsByUserIdAndSeasonAndGameId("demo", 2026, "g1")).thenReturn(true);
 
         int written = service(notionProps("key", "db")).writeRecentJournals();
 
@@ -91,7 +91,7 @@ class SeasonJournalServiceTest {
     @Test
     void doesNotSaveWhenNotionFails() {
         when(gameRepo.findByDateBetween(DATE.minusDays(3), DATE)).thenReturn(List.of(finalGame("g1", "HH", "LG", 5, 3)));
-        when(journalRepo.existsByUserIdAndSeasonAndGameId("taeeho", 2026, "g1")).thenReturn(false);
+        when(journalRepo.existsByUserIdAndSeasonAndGameId("demo", 2026, "g1")).thenReturn(false);
         when(notion.createPage(anyMap())).thenReturn(false);
 
         int written = service(notionProps("key", "db")).writeRecentJournals();
@@ -115,7 +115,7 @@ class SeasonJournalServiceTest {
                 "missed", DATE.minusDays(1), "HH", "LG", "FINAL", new ScoreDocument(5, 3));
         when(gameRepo.findByDateBetween(DATE.minusDays(3), DATE))
                 .thenReturn(List.of(finalGame("recorded", "LG", "HH", 2, 1), missed));
-        when(journalRepo.existsByUserIdAndSeasonAndGameId("taeeho", 2026, "recorded")).thenReturn(true);
+        when(journalRepo.existsByUserIdAndSeasonAndGameId("demo", 2026, "recorded")).thenReturn(true);
         when(notion.createPage(anyMap())).thenReturn(true);
 
         int written = service(notionProps("key", "db")).writeRecentJournals();

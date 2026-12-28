@@ -58,7 +58,7 @@ class ApiKeyAuthenticationFilterTest {
         String raw = "raw-key-xyz";
         String hash = apiKeyService.hash(raw);
         Mockito.when(userRepository.findByApiKeyHash(hash))
-                .thenReturn(Optional.of(userDoc("u_taeeho", hash)));
+                .thenReturn(Optional.of(userDoc("u_demo", hash)));
 
         var filter = new ApiKeyAuthenticationFilter(apiKeyService, userRepository);
         var req = new MockHttpServletRequest("GET", "/api/me");
@@ -69,7 +69,7 @@ class ApiKeyAuthenticationFilterTest {
 
         var auth = SecurityContextHolder.getContext().getAuthentication();
         assertThat(auth).isNotNull();
-        assertThat(auth.getPrincipal()).isEqualTo("u_taeeho");
+        assertThat(auth.getPrincipal()).isEqualTo("u_demo");
         assertThat(auth.getAuthorities()).extracting(Object::toString).contains("ROLE_USER");
     }
 

@@ -9,7 +9,7 @@ class UserIdTest {
 
     @Test
     void validIdAccepted() {
-        assertThat(new UserId("u_taeeho").value()).isEqualTo("u_taeeho");
+        assertThat(new UserId("u_demo").value()).isEqualTo("u_demo");
     }
 
     @Test

@@ -11,7 +11,7 @@ class NotionJournalPageTest {
 
     private SeasonJournalEntry entry(JournalOutcome outcome) {
         return new SeasonJournalEntry(
-                "taeeho", 2026, "g1", LocalDate.of(2026, 6, 3),
+                "demo", 2026, "g1", LocalDate.of(2026, 6, 3),
                 KboTeam.HH, KboTeam.LG, 5, 3, KboTeam.HH, outcome, "HH 5:3 LG");
     }
 

@@ -44,7 +44,7 @@ class DashboardControllerTest {
 
     static class TestConfig {
         @Bean DefaultUserProperties user() {
-            return new DefaultUserProperties("taeeho", KboTeam.HH, "Asia/Seoul", null, null, null);
+            return new DefaultUserProperties("demo", KboTeam.HH, "Asia/Seoul", null, null, null);
         }
         @Bean Clock clock() {
             return Clock.fixed(TODAY.atStartOfDay(ZoneId.of("Asia/Seoul")).toInstant(), ZoneId.of("Asia/Seoul"));
@@ -58,7 +58,7 @@ class DashboardControllerTest {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeExists("user", "today", "rows", "recent"))
-                .andExpect(content().string(Matchers.containsString("taeeho")))
+                .andExpect(content().string(Matchers.containsString("demo")))
                 .andExpect(content().string(Matchers.containsString("KBO 동반시청")))
                 .andExpect(content().string(Matchers.containsString("저장된 오늘 경기가 없습니다")))
                 .andExpect(content().string(Matchers.containsString("경기 일정 수집이 꺼져 있어")));

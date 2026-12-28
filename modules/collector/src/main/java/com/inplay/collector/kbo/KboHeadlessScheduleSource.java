@@ -22,7 +22,7 @@ public final class KboHeadlessScheduleSource implements ScheduleSource {
 
     public static final String USER_AGENT =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
-                    + "inplay-headless/0.1 (+contact: ai@ccfm.co.kr)";
+                    + "inplay-headless/0.1";
 
     private static final String RATE_LIMIT_KEY = "kbo:schedule:headless";
     private static final String SCHEDULE_TABLE_SELECTOR = "#tblScheduleList tr";

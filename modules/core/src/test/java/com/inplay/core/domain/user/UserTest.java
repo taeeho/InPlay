@@ -20,8 +20,8 @@ class UserTest {
 
     private User sample() {
         return new User(
-                new UserId("u_taeeho"),
-                "taeeho",
+                new UserId("u_demo"),
+                "demo",
                 VALID_HASH,
                 KboTeam.HH,
                 Map.of(KboTeam.LG, 1.3, KboTeam.KIA, 1.25),
@@ -33,7 +33,7 @@ class UserTest {
     @Test
     void buildsHappyPath() {
         var u = sample();
-        assertThat(u.name()).isEqualTo("taeeho");
+        assertThat(u.name()).isEqualTo("demo");
         assertThat(u.weightFor(KboTeam.LG)).isEqualTo(1.3);
         assertThat(u.weightFor(KboTeam.SSG)).isEqualTo(1.0);
     }

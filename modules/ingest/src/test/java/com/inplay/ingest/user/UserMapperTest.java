@@ -20,8 +20,8 @@ class UserMapperTest {
 
     private User rich() {
         return new User(
-                new UserId("u_taeeho"),
-                "taeeho",
+                new UserId("u_demo"),
+                "demo",
                 HASH,
                 KboTeam.HH,
                 Map.of(KboTeam.LG, 1.3, KboTeam.KIA, 1.25),
@@ -46,7 +46,7 @@ class UserMapperTest {
     void richUserRoundTrips() {
         var doc = UserMapper.toDocument(rich());
         var back = UserMapper.toDomain(doc);
-        assertThat(back.userId().value()).isEqualTo("u_taeeho");
+        assertThat(back.userId().value()).isEqualTo("u_demo");
         assertThat(back.myTeam()).isEqualTo(KboTeam.HH);
         assertThat(back.weightFor(KboTeam.LG)).isEqualTo(1.3);
         assertThat(back.discordWebhookUrl().toString()).isEqualTo("https://discord.com/api/webhooks/x/y");
