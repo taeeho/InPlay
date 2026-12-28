@@ -234,6 +234,43 @@ class KboScheduleParserTest {
     }
 
     @Test
+    void missingMatchupProtectsExistingDoubleheaderAndKeepsExplicitId() {
+        String html = """
+                <table id="tblScheduleList"><tbody>
+                  <tr><td class="day" rowspan="2">06.05(금)</td><td class="time">14:00</td></tr>
+                  <tr><td class="play"><span>삼성</span><em>vs</em><span>NC</span></td>
+                      <td class="relay"><a href="?gameId=20260605SSNC2">중계</a></td></tr>
+                </tbody></table>
+                """;
+
+        ScheduleBatch batch = parser.parse(html, FROM, TO);
+        assertThat(batch.incompleteDates()).containsExactly(LocalDate.of(2026, 6, 5));
+        assertThat(batch.games()).extracting(g -> g.id().value()).containsExactly("20260605SSNC2");
+
+        ScheduleBatch noLink = parser.parse(html.replace("gameId=", "other="), FROM, TO);
+        assertThat(noLink.incompleteDates()).containsExactly(LocalDate.of(2026, 6, 5));
+        assertThat(noLink.games()).isEmpty();
+    }
+
+    @Test
+    void missingTeamDoesNotTurnSecondGameIntoSingleGame() {
+        String html = """
+                <table id="tblScheduleList"><tbody>
+                  <tr><td class="day" rowspan="3">06.05(금)</td><td class="play"><span>삼성</span></td></tr>
+                  <tr><td class="play"><span>삼성</span><em>vs</em><span>NC</span></td></tr>
+                  <tr><td class="play"><span>KT</span><em>vs</em><span>LG</span></td></tr>
+                  <tr><td class="day">06.06(토)</td>
+                      <td class="play"><span>삼성</span><em>vs</em><span>NC</span></td></tr>
+                </tbody></table>
+                """;
+
+        ScheduleBatch batch = parser.parse(html, FROM, TO);
+        assertThat(batch.incompleteDates()).containsExactly(LocalDate.of(2026, 6, 5));
+        assertThat(batch.games()).extracting(g -> g.id().value())
+                .containsExactly("20260605KTLG0", "20260606SSNC0");
+    }
+
+    @Test
     void datesWithDroppedRowsAreReportedIncomplete() {
         // 06.05 더블헤더 1차전 점수 불명, 06.06 모르는 팀, 06.07 팀 칸 부족. 06.09 는 전부 읽힌 날
         String html = """

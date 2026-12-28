@@ -48,6 +48,13 @@ public final class KboScheduleParser {
 
     private record TeamRef(String gameIdCode, KboTeam team) {}
 
+    private record MissingMatchup(LocalDate date, TeamRef knownTeam) {
+        boolean couldMatch(ParsedRow row) {
+            return date.equals(row.date())
+                    && (knownTeam == null || knownTeam.equals(row.home()) || knownTeam.equals(row.away()));
+        }
+    }
+
     /** score 가 null 이면 점수를 읽지 못한 행. 더블헤더 순번 계산에는 필요해 남겨 둔다. */
     private record ParsedRow(
             LocalDate date, TeamRef home, TeamRef away, GameStatus status, Score score, String kboGameId) {
@@ -84,6 +91,7 @@ public final class KboScheduleParser {
         Document doc = Jsoup.parse(html);
         List<ParsedRow> rows = new ArrayList<>();
         List<String> unknownMatchups = new ArrayList<>();
+        List<MissingMatchup> missing = new ArrayList<>();
         Set<LocalDate> incompleteDates = new HashSet<>();
         LocalDate carriedDate = null;
         for (Element row : doc.select("#tblScheduleList tbody tr")) {
@@ -94,23 +102,21 @@ public final class KboScheduleParser {
                     log.warn("KBO 일정 날짜를 해석하지 못해 건너뜀: '{}'", dayCell.text());
                 }
             }
-            Element play = row.selectFirst("td.play");
-            if (play == null || carriedDate == null
-                    || carriedDate.isBefore(from) || carriedDate.isAfter(to)) {
+            if (carriedDate == null || carriedDate.isBefore(from) || carriedDate.isAfter(to)) {
                 continue;
             }
-            List<String> teamNames = play.children().stream()
+            Element play = row.selectFirst("td.play");
+            List<String> teamNames = play == null ? List.of() : play.children().stream()
                     .filter(e -> e.tagName().equals("span"))
                     .map(e -> e.text().trim())
                     .toList();
-            if (teamNames.size() < 2) {
-                incompleteDates.add(carriedDate);
-                continue;
-            }
-            TeamRef away = TEAMS.get(teamNames.get(0));
-            TeamRef home = TEAMS.get(teamNames.get(1));
+            TeamRef away = teamNames.isEmpty() ? null : TEAMS.get(teamNames.get(0));
+            TeamRef home = teamNames.size() < 2 ? null : TEAMS.get(teamNames.get(1));
             if (away == null || home == null) {
-                unknownMatchups.add(teamNames.get(0) + " vs " + teamNames.get(1));
+                if (teamNames.size() >= 2) {
+                    unknownMatchups.add(teamNames.get(0) + " vs " + teamNames.get(1));
+                }
+                missing.add(new MissingMatchup(carriedDate, away != null ? away : home));
                 incompleteDates.add(carriedDate);
                 continue;
             }
@@ -119,7 +125,7 @@ public final class KboScheduleParser {
         if (!unknownMatchups.isEmpty()) {
             log.warn("모르는 팀명이라 버린 일정 {}건: {}", unknownMatchups.size(), unknownMatchups);
         }
-        List<Game> games = toGames(rows, incompleteDates);
+        List<Game> games = toGames(rows, incompleteDates, missing);
         return new ScheduleBatch(games, incompleteDates);
     }
 
@@ -139,7 +145,8 @@ public final class KboScheduleParser {
     }
 
     /** 더블헤더는 같은 대진이 2행이라, 전체 행을 모은 뒤에야 합성 순번을 정할 수 있다. */
-    private static List<Game> toGames(List<ParsedRow> rows, Set<LocalDate> incompleteDates) {
+    private static List<Game> toGames(
+            List<ParsedRow> rows, Set<LocalDate> incompleteDates, List<MissingMatchup> missing) {
         Map<String, Integer> total = new HashMap<>();
         for (ParsedRow row : rows) {
             total.merge(row.idPrefix(), 1, Integer::sum);
@@ -148,6 +155,11 @@ public final class KboScheduleParser {
         List<Game> games = new ArrayList<>();
         for (ParsedRow row : rows) {
             int nth = seen.merge(row.idPrefix(), 1, Integer::sum);
+            // 누락된 행이 같은 대진일 수 있으면 단일 경기 ID를 추측하지 않는다.
+            if (row.kboGameId() == null && total.get(row.idPrefix()) == 1
+                    && missing.stream().anyMatch(m -> m.couldMatch(row))) {
+                continue;
+            }
             String gameId = row.kboGameId() != null
                     ? row.kboGameId()
                     : row.idPrefix() + (total.get(row.idPrefix()) > 1 ? nth : 0);
