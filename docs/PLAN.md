@@ -49,7 +49,7 @@
 | 사용자 모드 | 소규모 베타 5~10명 (본인 + 친구), 간단 API key 인증 |
 | 배포 모드 | local-first. `.env` Supabase/Vercel 값 있으면 사용, 없으면 로컬 fallback |
 | 기간 | 6주 core + 2주 buffer |
-| Repo | https://github.com/taeeho/InPlay |
+| Repo | InPlay (공개) |
 
 ---
 
@@ -136,8 +136,8 @@ inplay/
 **user 스키마 핵심**:
 ```js
 {
-  user_id: "u_taeeho",
-  name: "taeeho",
+  user_id: "u_demo",
+  name: "demo",
   api_key_hash: "sha256(...)",
   my_team: "HH",                        // KBO 10팀 코드
   rivalry_weights: { LG: 1.3, KIA: 1.25, LT: 1.2 },

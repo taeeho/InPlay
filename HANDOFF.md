@@ -11,7 +11,9 @@ KBO robots.txt가 2026-12-15부터 전체 차단이고 승인 없는 자동 수�
 - [ ] 승인 전에는 `make test-headless`를 실행하지 않는다 (robots 확인에서 멈추지만 KBO 서버에 요청은 간다)
 - [ ] KBO 재개 시 파서 한계 확인: 페이지가 여는 한 달만 읽는다
 
-## 2순위 — ONNX 모델 학습
+## 2순위 — 허가된 실측 데이터로 운영 모델 평가
+
+합성 시즌 학습·JVM 검증은 `make replay`로 재현한다. 운영 모델과 평가 결과는 별도로 관리한다.
 
 - [ ] (사용자) 학습 CSV 준비. 형식은 `python/trainer/win_prob/data_schema.py`
 - [ ] 승률 학습 → `models/v1/winprob.onnx` + `parity_sample.json` + `model_card.md` commit → 브리핑·대시보드에 승률 표시
@@ -35,5 +37,5 @@ KBO robots.txt가 2026-12-15부터 전체 차단이고 승인 없는 자동 수�
 
 ## 사용자 결정이 필요한 것
 
-- [ ] User-Agent와 ADR에 적힌 연락처를 개인 주소로 바꿀지
+- [ ] 수집 재개 전에 User-Agent에 공개용 연락처를 추가할지 결정
 - [ ] 공개된 git 이력의 AI trailer·개인 메일 정정 여부 (이력 재작성 + force push)

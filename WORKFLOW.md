@@ -47,13 +47,14 @@ api → decision + journal + notify → ingest + ml-inference → collector → 
 python/trainer/{win_prob,clutch,pitcher_limit}/
   data_schema → features → train(LightGBM/LSTM) → export_onnx → parity check
             │
-   modules/ml-inference/src/main/resources/models/v{n}/*.onnx  (commit)
+   modules/ml-inference/src/main/resources/models/synthetic/v1/*.onnx
             │
    Java {WinProbability,Clutch,PitcherLimit}Predictor (OrtSession 래퍼)
             │
-   parity test (@EnabledIf, ONNX 존재 시 자동 활성, 1e-4 이내 일치)
+   parity test (원본 Python 출력과 1e-4 이내 일치, 파일 누락 시 실패)
 ```
 
+- `make replay`로 합성 경기 생성부터 JVM 검사까지 재현한다. 실서비스의 기본 경로 `models/v1`과 분리한다.
 - 학습 코드는 **Java 포팅 금지** (ONNX 경계 유지).
 - 모델 swap은 parity test 통과 필수.
 

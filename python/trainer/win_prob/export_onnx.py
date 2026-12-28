@@ -15,47 +15,51 @@ from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 import onnxruntime as ort
-from onnxmltools.convert import convert_lightgbm
-from onnxmltools.convert.common.data_types import FloatTensorType
+
+from boosted_onnx import convert
 
 from . import features
 
 PARITY_TOLERANCE = 1e-4
 
 
-def export(booster_path: Path, onnx_path: Path, sample_path: Path) -> dict:
+def export(booster_path: Path, onnx_path: Path, sample_path: Path,
+           *, sample_input: np.ndarray | None = None, keep: slice = slice(None)) -> dict:
     booster = lgb.Booster(model_file=str(booster_path))
     n_features = len(features.FEATURE_COLUMNS)
-    initial_type = [("input", FloatTensorType([None, n_features]))]
-    onnx_model = convert_lightgbm(booster, initial_types=initial_type, zipmap=False)
+    onnx_model = convert(booster, onnx_path.stem, n_features)
 
     onnx_path.parent.mkdir(parents=True, exist_ok=True)
     with open(onnx_path, "wb") as f:
         f.write(onnx_model.SerializeToString())
     sha = hashlib.sha256(onnx_path.read_bytes()).hexdigest()
 
-    sample_input = _deterministic_sample(n_features, count=5)
+    if sample_input is None:
+        sample_input = _deterministic_sample(n_features, count=5)
 
+    sample_input = np.asarray(sample_input, dtype=np.float32)
     lgbm_proba = np.asarray(booster.predict(sample_input)).reshape(-1)
 
     sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
-    outputs = sess.run(None, {"input": sample_input.astype(np.float32)})
+    outputs = sess.run(None, {"input": sample_input})
     onnx_proba = _extract_proba(outputs)
 
-    if not np.allclose(lgbm_proba, onnx_proba, atol=PARITY_TOLERANCE):
+    if not np.allclose(lgbm_proba, onnx_proba, rtol=0, atol=PARITY_TOLERANCE):
         diff = float(np.max(np.abs(lgbm_proba - onnx_proba)))
         raise RuntimeError(
             f"Python lgbm vs ONNX parity diff {diff:.6f} > {PARITY_TOLERANCE}"
         )
 
     sample = {
+        "verified_rows": len(sample_input),
+        "max_abs_error": float(np.max(np.abs(lgbm_proba - onnx_proba))),
         "feature_columns": list(features.FEATURE_COLUMNS),
-        "input": sample_input.tolist(),
-        "lgbm_proba_class1": lgbm_proba.tolist(),
-        "onnx_proba_class1": onnx_proba.tolist(),
+        "input": sample_input[keep].tolist(),
+        "lgbm_proba_class1": lgbm_proba[keep].tolist(),
+        "onnx_proba_class1": onnx_proba[keep].tolist(),
         "sha256": sha,
     }
-    sample_path.write_text(json.dumps(sample, indent=2))
+    sample_path.write_text(json.dumps(sample, indent=2) + "\n")
     return sample
 
 

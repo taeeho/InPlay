@@ -32,7 +32,7 @@ explicit = true
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 
 [tool.pytest.ini_options]
-testpaths = ["win_prob/tests", "clutch/tests", "pitcher_limit/tests"]
+testpaths = ["tests", "win_prob/tests", "clutch/tests", "pitcher_limit/tests"]
 pythonpath = ["."]
 
 [tool.ruff.lint]

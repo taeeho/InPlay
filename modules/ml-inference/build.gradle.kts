@@ -6,3 +6,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("com.fasterxml.jackson.core:jackson-databind")
 }
+
+tasks.withType<Test>().configureEach {
+    testLogging.showStandardStreams = true
+}

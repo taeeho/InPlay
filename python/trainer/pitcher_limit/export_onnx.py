@@ -16,7 +16,8 @@ from .train_lstm import PitcherLimitLSTM
 PARITY_TOLERANCE = 1e-4
 
 
-def export(checkpoint_path: Path, onnx_path: Path, sample_path: Path) -> dict:
+def export(checkpoint_path: Path, onnx_path: Path, sample_path: Path,
+           *, sample_input: np.ndarray | None = None, keep: slice = slice(None)) -> dict:
     ckpt = torch.load(str(checkpoint_path), weights_only=True)
     model = PitcherLimitLSTM(n_features=ckpt["n_features"], hidden=ckpt["hidden"])
     model.load_state_dict(ckpt["state_dict"])
@@ -35,28 +36,31 @@ def export(checkpoint_path: Path, onnx_path: Path, sample_path: Path) -> dict:
     )
     sha = hashlib.sha256(onnx_path.read_bytes()).hexdigest()
 
-    sample_input = _deterministic_sample(max_seq_len, n_features, count=5)
+    if sample_input is None:
+        sample_input = _deterministic_sample(max_seq_len, n_features, count=5)
     with torch.no_grad():
         torch_proba = model(torch.from_numpy(sample_input)).numpy().reshape(-1)
 
     sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     onnx_proba = sess.run(None, {"input": sample_input})[0].reshape(-1)
 
-    if not np.allclose(torch_proba, onnx_proba, atol=PARITY_TOLERANCE):
+    if not np.allclose(torch_proba, onnx_proba, rtol=0, atol=PARITY_TOLERANCE):
         diff = float(np.max(np.abs(torch_proba - onnx_proba)))
         raise RuntimeError(
             f"Python torch vs ONNX parity diff {diff:.6f} > {PARITY_TOLERANCE}"
         )
 
     sample = {
+        "verified_rows": len(sample_input),
+        "max_abs_error": float(np.max(np.abs(torch_proba - onnx_proba))),
         "feature_columns": list(features.FEATURE_COLUMNS),
         "max_seq_len": max_seq_len,
-        "input": sample_input.tolist(),
-        "torch_proba_class1": torch_proba.tolist(),
-        "onnx_proba_class1": onnx_proba.tolist(),
+        "input": sample_input[keep].tolist(),
+        "torch_proba_class1": torch_proba[keep].tolist(),
+        "onnx_proba_class1": onnx_proba[keep].tolist(),
         "sha256": sha,
     }
-    sample_path.write_text(json.dumps(sample, indent=2))
+    sample_path.write_text(json.dumps(sample, indent=2) + "\n")
     return sample
 
 

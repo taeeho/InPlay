@@ -1,8 +1,6 @@
 name: CI
 
-# build·trainer job 은 로컬과 같은 make 타깃을 podman 컨테이너에서 돌린다.
-# integration job 만 runner 의 JDK 21 + Docker 를 직접 쓴다. host gradle 금지(AGENTS.md)는
-# 로컬 JDK 25 때문이고, runner 는 Testcontainers 가 쓸 Docker 가 이미 떠 있다.
+# Gradle은 항상 Podman에서 실행하고 Testcontainers만 runner의 Docker 소켓을 쓴다.
 
 on:
   push:
@@ -60,15 +58,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: gradle
-
-      - name: integrationTest
-        run: ./gradlew :modules:ingest:integrationTest
+      - name: make test-integration
+        run: |
+          make test-integration PODMAN_SOCK=/var/run/docker.sock \
+            INTEGRATION_FLAGS="--group-add keep-groups --network host" \
+            TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1
 
   trainer:
     name: trainer lint + test
@@ -80,3 +74,6 @@ jobs:
 
       - name: make trainer-test
         run: make trainer-test
+
+      - name: Replay synthetic season and verify fresh exports on JVM
+        run: make replay
