@@ -64,7 +64,7 @@ python/trainer/{win_prob,clutch,pitcher_limit}/
 - **빌드·검증**: `make compile` / `make test` / `make check` — 전부 podman 컨테이너. **host `gradle`/`gradlew` 직접 호출 금지**.
 - **실행**: `make mongo-up` → `make dev`.
 - **실 KBO 검증**: `make test-headless` 는 robots 차단이 풀리기 전까지 실행 금지 (ADR-015).
-- **커밋**: 메시지 사전 텍스트로 제시 → 사용자 승인 → 커밋. **`git push`는 사용자가 직접**.
+- **커밋**: 메시지 사전 텍스트로 제시 → 사용자 승인 → 커밋. **`git push`는 Claude 가 직접** (2026-12-29 사용자 위임, force 계열은 사용자 확인 후).
 - **새 외부 source**: ToS·robots 사람 확인 → ADR 작성 → 구현 (게이트).
 - **ADR**: ≤ 300자, `docs/adr/`. 아키텍처/의존 변경은 ADR 먼저.
 

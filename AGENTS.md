@@ -41,7 +41,7 @@
 - 학습 코드의 Java 포팅 (ONNX 경계 유지)
 - ONNX parity test 없는 모델 swap
 - `.env` commit
-- `git push` 자동 실행 (push는 사용자가 직접). pre-push hook 은 Codex 의 push 를 막고, 모든 push 에서 커밋 신원·AI trailer·비밀정보를 검사한다
+- Codex 의 `git push`, 사용자 확인 없는 force 계열 push (Claude 의 일반 push 는 2026-12-29 사용자 위임). pre-push hook 은 Codex 의 push 를 막고, 모든 push 에서 커밋 신원·AI trailer·비밀정보를 검사한다
 - `make test-headless` 실행과 KBO 수집 켜기 (robots 전체 차단, ADR-015)
 
 ## 운영
